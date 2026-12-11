@@ -9,7 +9,7 @@ namespace Minesweeper.Presentation;
 /// </summary>
 public sealed class GameShell
 {
-    private readonly Board _board;
+    private readonly IBoardView _board;
     private readonly IBoardHooks _hooks;
     private readonly BoardRenderer _renderer;
     private TerminalInput? _input;
@@ -20,7 +20,7 @@ public sealed class GameShell
     private volatile bool _cancelled;
     private (int Columns, int Rows) _lastSize = (-1, -1);
 
-    public GameShell(Board board, IBoardHooks hooks, BoardRenderer renderer)
+    public GameShell(IBoardView board, IBoardHooks hooks, BoardRenderer renderer)
     {
         _board = board;
         _hooks = hooks;

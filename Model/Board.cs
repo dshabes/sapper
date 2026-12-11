@@ -1,13 +1,14 @@
 namespace Minesweeper.Model;
 
 /// <summary>
-/// Plain state container for a rectangular field.
+/// Plain state container for a rectangular field, used by the presentation
+/// when there is no rules object behind it (the <c>--demo</c> preview).
 ///
 /// It deliberately contains no rules: nothing here decides what a reveal, a
-/// flag toggle or a game-over means, and it does not place mines. It stores
-/// what the presentation draws, plus the configured mine count for display.
+/// flag toggle or a game-over means, and it does not place mines. The real
+/// game will implement <see cref="IBoardView"/> in the rules layer instead.
 /// </summary>
-public sealed class Board
+public sealed class Board : IBoardView
 {
     private readonly CellState[] _states;
     private readonly int[] _adjacentMines;
@@ -40,6 +41,27 @@ public sealed class Board
     /// placement is the rules layer's job.
     /// </summary>
     public int MineCount { get; }
+
+    /// <summary>The demo has no rules, so it never wins or loses.</summary>
+    public GameStatus Status => GameStatus.Playing;
+
+    /// <summary>Counts flagged cells; there is no separate counter yet.</summary>
+    public int FlagsUsed
+    {
+        get
+        {
+            int count = 0;
+            foreach (CellState state in _states)
+            {
+                if (state == CellState.Flagged)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+    }
 
     public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 

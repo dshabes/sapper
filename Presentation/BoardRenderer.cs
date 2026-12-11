@@ -21,7 +21,7 @@ public sealed class BoardRenderer
 
     public BoardRenderer(bool color) => _color = color;
 
-    public IReadOnlyList<string> Render(Board board, int cursorX, int cursorY, int columns)
+    public IReadOnlyList<string> Render(IBoardView board, int cursorX, int cursorY, int columns)
     {
         var lines = new List<string>(board.Height + 9)
         {
@@ -57,7 +57,7 @@ public sealed class BoardRenderer
         return lines;
     }
 
-    private string Title(Board board)
+    private string Title(IBoardView board)
     {
         string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
         string setup = $"{board.Width}x{board.Height}, {mines}";

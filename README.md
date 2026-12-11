@@ -132,7 +132,9 @@ placed, rules, or moves.
 ```
 Program.cs                    argument parsing, preset resolution, composition
 Model/CellState.cs            the four visible states
-Model/Board.cs                plain rectangular state container + mine count
+Model/GameStatus.cs           Playing/Won/Lost, as the presentation sees it
+Model/IBoardView.cs           read-only port the renderer and shell depend on
+Model/Board.cs                demo-only state container implementing IBoardView
 Configuration/BoardPreset.cs  named board setup and config errors
 Configuration/ConfigurationStore.cs  minesweeper.json loader
 Presentation/BoardRenderer.cs pure board + cursor -> text lines
