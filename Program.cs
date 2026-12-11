@@ -1,3 +1,4 @@
+using Minesweeper.Configuration;
 using Minesweeper.Model;
 using Minesweeper.Presentation;
 
@@ -11,12 +12,15 @@ try
         return;
     }
 
-    if (options.Width > 100 || options.Height > 100)
+    if (options.ListConfigs)
     {
-        throw new ArgumentException("Boards larger than 100x100 are not supported.");
+        ListConfigurations(options.ConfigFile);
+        return;
     }
 
-    var board = new Board(options.Width, options.Height);
+    (int width, int height, int mines) = ResolveSetup(options);
+
+    var board = new Board(width, height, mines);
     if (options.Demo)
     {
         DemoHooks.Seed(board);
@@ -42,9 +46,82 @@ try
     var renderer = new BoardRenderer(color: !options.NoColor);
     new GameShell(board, hooks, renderer).Run();
 }
+catch (ConfigurationException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    Environment.ExitCode = 2;
+}
 catch (ArgumentException ex)
 {
     Console.Error.WriteLine(ex.Message);
     Console.Error.WriteLine("Try --help.");
     Environment.ExitCode = 2;
+}
+
+static void ListConfigurations(string? configFile)
+{
+    string path = configFile ?? ConfigurationStore.DefaultPath();
+    if (!File.Exists(path))
+    {
+        Console.WriteLine($"No configuration file found at {path}.");
+        Console.WriteLine("""Create one with entries like "beginner": { "width": 9, "height": 9, "mines": 10 }.""");
+        return;
+    }
+
+    ConfigurationStore store = ConfigurationStore.Load(path);
+    if (store.Presets.Count == 0)
+    {
+        Console.WriteLine($"{path} defines no configurations.");
+        return;
+    }
+
+    Console.WriteLine($"{path}:");
+    foreach ((string name, BoardPreset preset) in store.Presets.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase))
+    {
+        Console.WriteLine($"  {name,-16} {preset.Width}x{preset.Height}, {preset.Mines} mines");
+    }
+}
+
+static (int Width, int Height, int Mines) ResolveSetup(RunOptions options)
+{
+    int width = 9;
+    int height = 9;
+    int mines = 10;
+
+    if (options.ConfigName is { } name)
+    {
+        string path = options.ConfigFile ?? ConfigurationStore.DefaultPath();
+        ConfigurationStore store = ConfigurationStore.Load(path);
+
+        if (!store.Presets.TryGetValue(name, out BoardPreset? preset))
+        {
+            string available = store.Presets.Count == 0
+                ? "none defined"
+                : string.Join(", ", store.Presets.Keys.Order(StringComparer.OrdinalIgnoreCase));
+            throw new ConfigurationException($"No configuration '{name}' in {path} (available: {available}).");
+        }
+
+        (width, height, mines) = (preset.Width, preset.Height, preset.Mines);
+    }
+    else if (options.ConfigFile is { } configFile && !File.Exists(configFile))
+    {
+        throw new ConfigurationException($"Configuration file not found: {configFile}");
+    }
+
+    width = options.Width ?? width;
+    height = options.Height ?? height;
+    mines = options.Mines ?? mines;
+
+    if (width is < 1 or > 100 || height is < 1 or > 100)
+    {
+        throw new ConfigurationException($"Board width and height must be between 1 and 100 (got {width}x{height}).");
+    }
+
+    if (mines < 0 || mines >= width * height)
+    {
+        throw new ConfigurationException(
+            $"Mines must be between 0 and {width * height - 1} for a {width}x{height} board (got {mines}).");
+    }
+
+    return (width, height, mines);
 }

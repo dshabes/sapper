@@ -8,21 +8,40 @@ public sealed class RunOptions
 
         Usage: minesweeper [options]
 
-          --width N      board width in cells (default 9)
-          --height N     board height in cells (default 9)
-          --demo         seed sample cells and wire throwaway demo hooks
-          --no-color     plain output (also honours the NO_COLOR variable)
-          --dump         print a single frame and exit
-          -h, --help     show this help
+          --width N        board width in cells (default 9, or the preset's)
+          --height N       board height in cells (default 9, or the preset's)
+          --mines N        number of mines (default 10, or the preset's)
+          --config NAME    use a named configuration from the config file
+          --config-file P  read configurations from file P
+          --list-configs   list the named configurations and exit
+          --demo           seed sample cells and wire throwaway demo hooks
+          --no-color       plain output (also honours the NO_COLOR variable)
+          --dump           print a single frame and exit
+          -h, --help       show this help
+
+        Explicit --width/--height/--mines override the named configuration.
 
         Keys   arrows or hjkl to move, Enter/Space to reveal, F to flag, Q/Esc to quit
         Mouse  left click reveals, right click flags, moving the mouse moves the cursor
         Cells  # covered   ! flagged   * blown mine   1-8 mines nearby (blank = zero)
         """;
 
-    public int Width { get; private init; } = 9;
+    /// <summary>Board width, or null to use the preset / default.</summary>
+    public int? Width { get; private init; }
 
-    public int Height { get; private init; } = 9;
+    /// <summary>Board height, or null to use the preset / default.</summary>
+    public int? Height { get; private init; }
+
+    /// <summary>Mine count, or null to use the preset / default.</summary>
+    public int? Mines { get; private init; }
+
+    /// <summary>Name of a preset in the configuration file.</summary>
+    public string? ConfigName { get; private init; }
+
+    /// <summary>Explicit configuration file path; null means the default lookup.</summary>
+    public string? ConfigFile { get; private init; }
+
+    public bool ListConfigs { get; private init; }
 
     public bool Demo { get; private init; }
 
@@ -34,8 +53,12 @@ public sealed class RunOptions
 
     public static RunOptions Parse(string[] args)
     {
-        int width = 9;
-        int height = 9;
+        int? width = null;
+        int? height = null;
+        int? mines = null;
+        string? configName = null;
+        string? configFile = null;
+        bool listConfigs = false;
         bool demo = false;
         bool noColor = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
         bool dump = false;
@@ -50,6 +73,18 @@ public sealed class RunOptions
                     break;
                 case "--height":
                     height = NextInt(args, ref i, "--height");
+                    break;
+                case "--mines":
+                    mines = NextInt(args, ref i, "--mines", minimum: 0);
+                    break;
+                case "--config":
+                    configName = NextValue(args, ref i, "--config");
+                    break;
+                case "--config-file":
+                    configFile = NextValue(args, ref i, "--config-file");
+                    break;
+                case "--list-configs":
+                    listConfigs = true;
                     break;
                 case "--demo":
                     demo = true;
@@ -72,6 +107,10 @@ public sealed class RunOptions
         {
             Width = width,
             Height = height,
+            Mines = mines,
+            ConfigName = configName,
+            ConfigFile = configFile,
+            ListConfigs = listConfigs,
             Demo = demo,
             NoColor = noColor,
             Dump = dump,
@@ -79,16 +118,22 @@ public sealed class RunOptions
         };
     }
 
-    private static int NextInt(string[] args, ref int index, string name)
+    private static string NextValue(string[] args, ref int index, string name)
     {
-        if (index + 1 >= args.Length
-            || !int.TryParse(args[index + 1], out int value)
-            || value <= 0)
+        if (index + 1 >= args.Length)
         {
-            throw new ArgumentException($"{name} expects a positive integer.");
+            throw new ArgumentException($"{name} expects a value.");
         }
 
         index++;
-        return value;
+        return args[index];
+    }
+
+    private static int NextInt(string[] args, ref int index, string name, int minimum = 1)
+    {
+        string raw = NextValue(args, ref index, name);
+        return int.TryParse(raw, out int value) && value >= minimum
+            ? value
+            : throw new ArgumentException($"{name} expects an integer of at least {minimum}.");
     }
 }

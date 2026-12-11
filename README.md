@@ -10,14 +10,48 @@ yet implement any game rules.
 - Linux or macOS terminal (`stty` is used to switch the tty into raw mode)
 
 ```bash
-dotnet run                 # 9x9, all covered
-dotnet run -- --demo       # seeded board + throwaway hooks so states are visible
-dotnet run -- --width 16 --height 12 --demo
-dotnet run -- --dump       # print one frame and exit (no tty needed)
+dotnet run                            # 9x9, 10 mines
+dotnet run -- --demo                  # seeded board + throwaway hooks so states are visible
+dotnet run -- --config expert         # named preset from minesweeper.json
+dotnet run -- --width 16 --height 12 --mines 20
+dotnet run -- --dump                  # print one frame and exit (no tty needed)
 ```
 
-Options: `--width N`, `--height N`, `--demo`, `--no-color` (also honours
+Options: `--width N`, `--height N`, `--mines N`, `--config NAME`,
+`--config-file PATH`, `--list-configs`, `--demo`, `--no-color` (also honours
 `NO_COLOR`), `--dump`, `-h/--help`.
+
+Explicit `--width` / `--height` / `--mines` override the named configuration,
+so `--config expert --width 10` gives a 10x16 board with 99 mines.
+
+## Configuration file
+
+`minesweeper.json` holds named board presets:
+
+```json
+{
+  "beginner": { "width": 9, "height": 9, "mines": 10 },
+  "intermediate": { "width": 16, "height": 16, "mines": 40 },
+  "expert": { "width": 30, "height": 16, "mines": 99 }
+}
+```
+
+Lookup order for the default file: `./minesweeper.json`, then
+`$XDG_CONFIG_HOME/minesweeper/minesweeper.json` (or
+`~/.config/minesweeper/minesweeper.json`). Override with `--config-file PATH`.
+
+```bash
+dotnet run -- --list-configs                 # names, sizes and mine counts
+dotnet run -- --config beginner              # case-insensitive lookup
+dotnet run -- --config-file ~/my-boards.json --config huge
+```
+
+The file is parsed strictly: a preset with a missing/invalid `width`, `height`
+or `mines`, or with more mines than cells, rejects the whole file with a message
+naming the offending entry. Comments and trailing commas are allowed.
+
+Precedence: built-in defaults (9x9, 10 mines) → named configuration → explicit
+flags. Mines must satisfy `0 <= mines < width * height`.
 
 ## Controls
 
@@ -48,7 +82,7 @@ The cursor is shown with reverse video (colors on) or a `>` prefix (plain mode).
 ## Layout
 
 ```
-MINESWEEPER
+MINESWEEPER   9x9, 10 mines
 
   +------------------+
   |! # # # # # # # # |
@@ -90,14 +124,17 @@ screen simply reflects the model afterwards. The shell re-renders after every
 hook call, so mutations are picked up immediately.
 
 `Model/Board.cs` is a dumb store: cell state and adjacent-mine count per cell,
-with no knowledge of mines, rules, or moves.
+plus the configured mine count for display. It has no knowledge of mines being
+placed, rules, or moves.
 
 ## Project layout
 
 ```
-Program.cs                    argument parsing and composition
+Program.cs                    argument parsing, preset resolution, composition
 Model/CellState.cs            the four visible states
-Model/Board.cs                plain rectangular state container
+Model/Board.cs                plain rectangular state container + mine count
+Configuration/BoardPreset.cs  named board setup and config errors
+Configuration/ConfigurationStore.cs  minesweeper.json loader
 Presentation/BoardRenderer.cs pure board + cursor -> text lines
 Presentation/BoardMetrics.cs  cell size and terminal-coordinate hit-testing
 Presentation/GameShell.cs     input loop, cursor movement, hook dispatch, redraw
@@ -106,6 +143,7 @@ Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
 Presentation/IBoardHooks.cs   the rule seams
 Presentation/DemoHooks.cs     throwaway --demo wiring (no real rules)
 Presentation/RunOptions.cs    command-line options
+minesweeper.json              named board presets
 ```
 
 ## Implementation notes

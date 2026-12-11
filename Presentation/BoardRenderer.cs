@@ -26,7 +26,7 @@ public sealed class BoardRenderer
         var lines = new List<string>(board.Height + 9)
         {
             string.Empty,
-            Title(),
+            Title(board),
             string.Empty,
             Border(board.Width),
         };
@@ -57,7 +57,15 @@ public sealed class BoardRenderer
         return lines;
     }
 
-    private string Title() => _color ? $"\x1b[1;96mMINESWEEPER{Reset}" : "MINESWEEPER";
+    private string Title(Board board)
+    {
+        string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
+        string setup = $"{board.Width}x{board.Height}, {mines}";
+
+        return _color
+            ? $"\x1b[1;96mMINESWEEPER{Reset} \x1b[90m{setup}{Reset}"
+            : $"MINESWEEPER   {setup}";
+    }
 
     private static string Border(int width) =>
         "  +" + new string('-', width * BoardMetrics.CellWidth) + "+";

@@ -4,21 +4,29 @@ namespace Minesweeper.Model;
 /// Plain state container for a rectangular field.
 ///
 /// It deliberately contains no rules: nothing here decides what a reveal, a
-/// flag toggle or a game-over means, and it knows nothing about mines being
-/// placed. It just stores what the presentation draws.
+/// flag toggle or a game-over means, and it does not place mines. It stores
+/// what the presentation draws, plus the configured mine count for display.
 /// </summary>
 public sealed class Board
 {
     private readonly CellState[] _states;
     private readonly int[] _adjacentMines;
 
-    public Board(int width, int height)
+    public Board(int width, int height, int mineCount = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
 
+        if (mineCount < 0 || mineCount >= width * height)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(mineCount),
+                $"{mineCount} mines do not fit a {width}x{height} board.");
+        }
+
         Width = width;
         Height = height;
+        MineCount = mineCount;
         _states = new CellState[width * height];
         _adjacentMines = new int[width * height];
     }
@@ -26,6 +34,12 @@ public sealed class Board
     public int Width { get; }
 
     public int Height { get; }
+
+    /// <summary>
+    /// How many mines the game will place. Stored for display only for now;
+    /// placement is the rules layer's job.
+    /// </summary>
+    public int MineCount { get; }
 
     public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
