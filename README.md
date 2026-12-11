@@ -1,8 +1,7 @@
 # CLI Minesweeper
 
-Terminal Minesweeper, currently **presentation only**: it draws the field, moves a
-cursor, decodes keyboard and mouse input, and calls into hooks — but it does not
-yet implement any game rules.
+Terminal Minesweeper: a rules layer with deferred mine placement and flood-fill
+reveals, driven by an ASCII terminal UI with keyboard and mouse input.
 
 ## Requirements
 
@@ -11,15 +10,16 @@ yet implement any game rules.
 
 ```bash
 dotnet run                            # 9x9, 10 mines
-dotnet run -- --demo                  # seeded board + throwaway hooks so states are visible
 dotnet run -- --config expert         # named preset from minesweeper.json
 dotnet run -- --width 16 --height 12 --mines 20
+dotnet run -- --seed 42               # reproducible layouts for the same first click
+dotnet run -- --demo                  # renderer preview with sample cells, no rules
 dotnet run -- --dump                  # print one frame and exit (no tty needed)
 ```
 
 Options: `--width N`, `--height N`, `--mines N`, `--config NAME`,
-`--config-file PATH`, `--list-configs`, `--demo`, `--no-color` (also honours
-`NO_COLOR`), `--dump`, `-h/--help`.
+`--config-file PATH`, `--list-configs`, `--seed N`, `--demo`, `--no-color`
+(also honours `NO_COLOR`), `--dump`, `-h/--help`.
 
 Explicit `--width` / `--height` / `--mines` override the named configuration,
 so `--config expert --width 10` gives a 10x16 board with 99 mines.
@@ -73,7 +73,8 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 |---|---|---|
 | `#` | `Covered` | still unknown |
 | `!` | `Flagged` | user marked it as a suspected mine |
-| `*` | `BlownMine` | a mine that was uncovered and exploded |
+| `X` | `BlownMine` | the mine that was uncovered and exploded |
+| `*` | `Mine` | another mine, shown after a loss |
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
@@ -89,24 +90,49 @@ MINESWEEPER   9x9, 10 mines
   |# # # # #   # # # |
   |# # 3 # # # # # # |
   |# # # # # # # # # |
+  |# # # # >## # # # |
   |# # # # # # # # # |
   |# # # # # # # # # |
   |# # # # # # # # # |
-  |# # # # # # # # # |
-  |# # # # # # # # * |
+  |# # # # # # # # X |
   +------------------+
 
-  (4,4)   # covered   ! flagged   * blown   1-8 nearby
+  (4,4)   mines 10   flags 1
+  # covered   ! flagged   X exploded   * mine   1-8 nearby
+
   Arrows move   Enter reveal   F flag   Q quit
 ```
+
+The status line shows the cursor, configured mine count and flags in use. After
+a win or a loss the last line becomes a banner and the board stops accepting
+reveals and flags.
 
 Each cell is two terminal columns wide. The frame starts at column 2, the first
 cell row is row 4 (zero-based); `Presentation/BoardMetrics.cs` is the single
 source of truth for that geometry, shared by the renderer and mouse hit-testing.
 
-## Where the rules will go
+## Rules layer
 
-`Presentation/IBoardHooks.cs` is the seam:
+`Rules/Game.cs` implements the rules and `IBoardView` itself, so the shell and
+renderer read the game directly with no copied state to keep in sync.
+
+- Mines are placed on the first reveal, excluding the clicked cell and its eight
+  neighbours when the board has room. If the 3x3 zone leaves too little space
+  for the mines, only the clicked cell is excluded; the configuration invariant
+  `mines < width * height` guarantees that this always fits. The first click
+  therefore never explodes and always opens a region (or wins outright on a
+  tiny board).
+- A reveal on a zero-adjacent cell floods its neighbours iteratively, skipping
+  flagged cells.
+- Flags are unlimited and counted. Revealing a flagged or already-revealed cell,
+  and any reveal/flag after the game ends, does nothing.
+- Hitting a mine loses and turns every mine face up: `X` on the one that
+  exploded, `*` on the rest. Revealing every non-mine cell wins.
+- Placement uses the game's `Random`. With `--seed N` the layout is reproducible
+  as long as the same cell is revealed first; a different first click changes
+  the excluded zone and therefore the layout.
+
+`Presentation/IBoardHooks.cs` remains the seam between shell and rules:
 
 ```csharp
 public interface IBoardHooks
@@ -118,23 +144,22 @@ public interface IBoardHooks
 }
 ```
 
-`GameShell` never mutates the board. It reports events, then redraws — so a
-controller can place mines, flood-fill reveals, track win/lose, etc., and the
-screen simply reflects the model afterwards. The shell re-renders after every
-hook call, so mutations are picked up immediately.
+`GameShell` never mutates the board. It reports events, then redraws, so the
+screen always reflects the model. `Presentation/GameHooks.cs` forwards the
+reveal and flag events to `Game`.
 
-`Model/Board.cs` is a dumb store: cell state and adjacent-mine count per cell,
-plus the configured mine count for display. It has no knowledge of mines being
-placed, rules, or moves.
+`Model/Board.cs` is now a demo-only store used by `--demo`: cell states and
+adjacent counts with no rules.
 
 ## Project layout
 
 ```
 Program.cs                    argument parsing, preset resolution, composition
-Model/CellState.cs            the four visible states
+Model/CellState.cs            the five visible states
 Model/GameStatus.cs           Playing/Won/Lost, as the presentation sees it
 Model/IBoardView.cs           read-only port the renderer and shell depend on
 Model/Board.cs                demo-only state container implementing IBoardView
+Rules/Game.cs                 mine placement, reveals, flags, win/loss
 Configuration/BoardPreset.cs  named board setup and config errors
 Configuration/ConfigurationStore.cs  minesweeper.json loader
 Presentation/BoardRenderer.cs pure board + cursor -> text lines
@@ -143,7 +168,8 @@ Presentation/GameShell.cs     input loop, cursor movement, hook dispatch, redraw
 Presentation/TerminalInput.cs byte decoder (plain keys, arrows, SGR mouse)
 Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
 Presentation/IBoardHooks.cs   the rule seams
-Presentation/DemoHooks.cs     throwaway --demo wiring (no real rules)
+Presentation/GameHooks.cs     adapter from shell hooks to Rules/Game
+Presentation/DemoHooks.cs     --demo renderer preview (no real rules)
 Presentation/RunOptions.cs    command-line options
 minesweeper.json              named board presets
 ```
@@ -162,5 +188,7 @@ minesweeper.json              named board presets
   cursor; releases and wheel events are ignored.
 - **Escape** is disambiguated from the start of an escape sequence by a 60 ms
   quiet period (arrow keys arrive as `ESC [ x`).
-- `--demo` only exists to eyeball the renderer before the rules exist. It stamps
-  arbitrary numbers on reveal and toggles flags; it is not the game.
+- **First-click safety** is implemented by deferring placement: `Game` starts
+  with no mines and lays them out on the first reveal around the safe zone.
+- `--demo` only exists to eyeball the renderer. It stamps arbitrary numbers on
+  reveal and toggles flags; it is not the game.

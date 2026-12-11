@@ -1,6 +1,7 @@
 using Minesweeper.Configuration;
 using Minesweeper.Model;
 using Minesweeper.Presentation;
+using Minesweeper.Rules;
 
 try
 {
@@ -20,10 +21,22 @@ try
 
     (int width, int height, int mines) = ResolveSetup(options);
 
-    var board = new Board(width, height, mines);
+    IBoardView board;
+    IBoardHooks hooks;
+
     if (options.Demo)
     {
-        DemoHooks.Seed(board);
+        var demo = new Board(width, height, mines);
+        DemoHooks.Seed(demo);
+        board = demo;
+        hooks = new DemoHooks(demo);
+    }
+    else
+    {
+        Random random = options.Seed is { } seed ? new Random(seed) : Random.Shared;
+        var game = new Game(width, height, mines, random);
+        board = game;
+        hooks = new GameHooks(game);
     }
 
     if (options.Dump)
@@ -42,7 +55,6 @@ try
         return;
     }
 
-    IBoardHooks hooks = options.Demo ? new DemoHooks(board) : new NoOpHooks();
     var renderer = new BoardRenderer(color: !options.NoColor);
     new GameShell(board, hooks, renderer).Run();
 }

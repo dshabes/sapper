@@ -4,7 +4,7 @@ namespace Minesweeper.Presentation;
 public sealed class RunOptions
 {
     public const string HelpText = """
-        CLI Minesweeper (presentation prototype)
+        CLI Minesweeper
 
         Usage: minesweeper [options]
 
@@ -14,7 +14,8 @@ public sealed class RunOptions
           --config NAME    use a named configuration from the config file
           --config-file P  read configurations from file P
           --list-configs   list the named configurations and exit
-          --demo           seed sample cells and wire throwaway demo hooks
+          --seed N         use a fixed random seed (reproducible for the same first click)
+          --demo           preview the renderer with sample cells and no rules
           --no-color       plain output (also honours the NO_COLOR variable)
           --dump           print a single frame and exit
           -h, --help       show this help
@@ -23,7 +24,7 @@ public sealed class RunOptions
 
         Keys   arrows or hjkl to move, Enter/Space to reveal, F to flag, Q/Esc to quit
         Mouse  left click reveals, right click flags, moving the mouse moves the cursor
-        Cells  # covered   ! flagged   * blown mine   1-8 mines nearby (blank = zero)
+        Cells  # covered   ! flagged   X exploded   * mine   1-8 mines nearby (blank = zero)
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>
@@ -43,6 +44,9 @@ public sealed class RunOptions
 
     public bool ListConfigs { get; private init; }
 
+    /// <summary>Random seed, or null for a fresh layout on every run.</summary>
+    public int? Seed { get; private init; }
+
     public bool Demo { get; private init; }
 
     public bool NoColor { get; private init; } = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
@@ -59,6 +63,7 @@ public sealed class RunOptions
         string? configName = null;
         string? configFile = null;
         bool listConfigs = false;
+        int? seed = null;
         bool demo = false;
         bool noColor = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
         bool dump = false;
@@ -86,6 +91,9 @@ public sealed class RunOptions
                 case "--list-configs":
                     listConfigs = true;
                     break;
+                case "--seed":
+                    seed = NextInteger(args, ref i, "--seed");
+                    break;
                 case "--demo":
                     demo = true;
                     break;
@@ -111,6 +119,7 @@ public sealed class RunOptions
             ConfigName = configName,
             ConfigFile = configFile,
             ListConfigs = listConfigs,
+            Seed = seed,
             Demo = demo,
             NoColor = noColor,
             Dump = dump,
@@ -135,5 +144,13 @@ public sealed class RunOptions
         return int.TryParse(raw, out int value) && value >= minimum
             ? value
             : throw new ArgumentException($"{name} expects an integer of at least {minimum}.");
+    }
+
+    private static int NextInteger(string[] args, ref int index, string name)
+    {
+        string raw = NextValue(args, ref index, name);
+        return int.TryParse(raw, out int value)
+            ? value
+            : throw new ArgumentException($"{name} expects an integer.");
     }
 }

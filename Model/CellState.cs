@@ -15,6 +15,9 @@ public enum CellState
     /// <summary>Uncovered and free of a mine; show the adjacent mine count.</summary>
     Revealed,
 
+    /// <summary>A mine shown after the game is lost, other than the one that exploded.</summary>
+    Mine,
+
     /// <summary>A mine that was uncovered and exploded.</summary>
     BlownMine,
 }

@@ -6,7 +6,7 @@ namespace Minesweeper.Model;
 ///
 /// It deliberately contains no rules: nothing here decides what a reveal, a
 /// flag toggle or a game-over means, and it does not place mines. The real
-/// game will implement <see cref="IBoardView"/> in the rules layer instead.
+/// game is <c>Rules/Game</c>, which implements <see cref="IBoardView"/> too.
 /// </summary>
 public sealed class Board : IBoardView
 {

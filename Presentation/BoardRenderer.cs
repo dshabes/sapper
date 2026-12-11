@@ -10,7 +10,8 @@ namespace Minesweeper.Presentation;
 /// State glyphs are ASCII, and digits are reserved for uncovered cells:
 ///
 ///   #  covered (unknown)          !  flagged by the user
-///   *  blown mine                 1-8  mines in the neighbouring cells
+///   X  the mine that exploded     *  other mines, shown after a loss
+///   1-8  mines in the neighbouring cells
 ///   (blank)  uncovered with zero neighbouring mines
 /// </summary>
 public sealed class BoardRenderer
@@ -50,9 +51,10 @@ public sealed class BoardRenderer
 
         lines.Add(Border(board.Width));
         lines.Add(string.Empty);
-        lines.Add(Fit($"  ({cursorX},{cursorY})   # covered   ! flagged   * blown   1-8 nearby", columns));
+        lines.Add(Fit($"  ({cursorX},{cursorY})   mines {board.MineCount}   flags {board.FlagsUsed}", columns));
+        lines.Add(Fit("  # covered   ! flagged   X exploded   * mine   1-8 nearby", columns));
         lines.Add(string.Empty);
-        lines.Add(Fit("  Arrows move   Enter reveal   F flag   Q quit", columns));
+        lines.Add(Fit(Footer(board), columns));
 
         return lines;
     }
@@ -70,13 +72,21 @@ public sealed class BoardRenderer
     private static string Border(int width) =>
         "  +" + new string('-', width * BoardMetrics.CellWidth) + "+";
 
+    private static string Footer(IBoardView board) => board.Status switch
+    {
+        GameStatus.Won => "  You cleared the field!   Q quit",
+        GameStatus.Lost => "  Boom! You hit a mine.   Q quit",
+        _ => "  Arrows move   Enter reveal   F flag   Q quit",
+    };
+
     private string RenderCell(CellState state, int adjacentMines, bool isCursor)
     {
         char glyph = state switch
         {
             CellState.Covered => '#',
             CellState.Flagged => '!',
-            CellState.BlownMine => '*',
+            CellState.Mine => '*',
+            CellState.BlownMine => 'X',
             CellState.Revealed => adjacentMines <= 0 ? ' ' : (char)('0' + Math.Min(adjacentMines, 9)),
             _ => '?',
         };
@@ -100,6 +110,9 @@ public sealed class BoardRenderer
                 break;
             case CellState.Flagged:
                 codes.Add("91");
+                break;
+            case CellState.Mine:
+                codes.Add("93");
                 break;
             case CellState.BlownMine:
                 codes.Add("97");

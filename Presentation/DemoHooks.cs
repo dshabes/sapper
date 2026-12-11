@@ -3,10 +3,9 @@ using Minesweeper.Model;
 namespace Minesweeper.Presentation;
 
 /// <summary>
-/// Throwaway wiring used only with <c>--demo</c> so every cell state can be
-/// seen before the real rules exist. This is NOT the game: reveals just stamp
-/// a pseudo-random number, flags just toggle. Delete it once the controller
-/// lands.
+/// Renderer preview used only with <c>--demo</c>. It is NOT the game: reveals
+/// just stamp a number and flags just toggle, so every cell state can be
+/// inspected without playing. The real rules live in <c>Rules/Game.cs</c>.
 /// </summary>
 public sealed class DemoHooks(Board board) : IBoardHooks
 {
@@ -55,9 +54,4 @@ public sealed class DemoHooks(Board board) : IBoardHooks
             board.SetState(x, y, state);
         }
     }
-}
-
-/// <summary>Every hook is a no-op: the shell renders and reports, nothing acts.</summary>
-public sealed class NoOpHooks : IBoardHooks
-{
 }
