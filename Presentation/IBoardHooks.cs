@@ -17,6 +17,11 @@ public interface IBoardHooks
     {
     }
 
+    /// <summary>C, or a middle click on the cell.</summary>
+    void OnChord(int x, int y)
+    {
+    }
+
     /// <summary>The cursor moved; useful for status text, sounds, etc.</summary>
     void OnCursorMoved(int x, int y)
     {

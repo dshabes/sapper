@@ -22,8 +22,10 @@ public sealed class RunOptions
 
         Explicit --width/--height/--mines override the named configuration.
 
-        Keys   arrows or hjkl to move, Enter/Space to reveal, F to flag, R to restart, Q/Esc to quit
-        Mouse  left click reveals, right click flags, moving the mouse moves the cursor
+        Keys   arrows or hjkl move, Enter/Space reveal, F flag, C chord,
+               R restart, Q/Esc quit
+        Mouse  left click reveals, right click flags, middle click chords,
+               moving the mouse moves the cursor
         Cells  # covered   ! flagged   X exploded   * mine   1-8 mines nearby (blank = zero)
         """;
 

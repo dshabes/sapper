@@ -116,6 +116,9 @@ public sealed class GameShell
                     case PointerAction.Flag:
                         _hooks.OnFlagToggle(cell.X, cell.Y);
                         return true;
+                    case PointerAction.Chord:
+                        _hooks.OnChord(cell.X, cell.Y);
+                        return true;
                     default:
                         return moved;
                 }
@@ -127,6 +130,10 @@ public sealed class GameShell
 
             case FlagEvent:
                 _hooks.OnFlagToggle(_cursorX, _cursorY);
+                return true;
+
+            case ChordEvent:
+                _hooks.OnChord(_cursorX, _cursorY);
                 return true;
 
             case RestartEvent:

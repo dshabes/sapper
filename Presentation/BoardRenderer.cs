@@ -76,7 +76,7 @@ public sealed class BoardRenderer
     {
         GameStatus.Won => "  You cleared the field!   R restart   Q quit",
         GameStatus.Lost => "  Boom! You hit a mine.   R restart   Q quit",
-        _ => "  Arrows move   Enter reveal   F flag   R restart   Q quit",
+        _ => "  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit",
     };
 
     private string RenderCell(CellState state, int adjacentMines, bool isCursor)

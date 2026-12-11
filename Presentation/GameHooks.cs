@@ -8,4 +8,6 @@ public sealed class GameHooks(Game game) : IBoardHooks
     public void OnReveal(int x, int y) => game.Reveal(x, y);
 
     public void OnFlagToggle(int x, int y) => game.ToggleFlag(x, y);
+
+    public void OnChord(int x, int y) => game.Chord(x, y);
 }

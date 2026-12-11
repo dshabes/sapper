@@ -222,6 +222,7 @@ public sealed class TerminalInput
     {
         'q' or 'Q' => new QuitEvent(),
         'f' or 'F' => new FlagEvent(),
+        'c' or 'C' => new ChordEvent(),
         'r' or 'R' => new RestartEvent(),
         ' ' or '\r' or '\n' => new RevealEvent(),
         'h' => new MoveCursorEvent(-1, 0),
@@ -284,6 +285,7 @@ public sealed class TerminalInput
         return (code & 3) switch
         {
             0 => new PointerEvent(column, row, PointerAction.Reveal),
+            1 => new PointerEvent(column, row, PointerAction.Chord),
             2 => new PointerEvent(column, row, PointerAction.Flag),
             _ => null,
         };

@@ -116,6 +116,54 @@ public sealed class Game : IBoardView
         }
     }
 
+    /// <summary>
+    /// Opens every covered neighbour of a revealed number when the adjacent
+    /// flags match that number. A wrong flag can therefore uncover a mine.
+    /// </summary>
+    public void Chord(int x, int y)
+    {
+        if (Status != GameStatus.Playing)
+        {
+            return;
+        }
+
+        int index = Index(x, y);
+        if (!_revealed[index] || _adjacent[index] == 0)
+        {
+            return;
+        }
+
+        if (CountAdjacentFlags(x, y) != _adjacent[index])
+        {
+            return;
+        }
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int nx = x + dx;
+                int ny = y + dy;
+                if ((dx == 0 && dy == 0) || !InBounds(nx, ny))
+                {
+                    continue;
+                }
+
+                int neighbour = ny * Width + nx;
+                if (!_revealed[neighbour] && !_flagged[neighbour])
+                {
+                    Reveal(nx, ny);
+
+                    // A mine ends the round; the remaining neighbours are no-ops.
+                    if (Status != GameStatus.Playing)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>Toggles a flag on a covered cell. Flags are unlimited.</summary>
     public void ToggleFlag(int x, int y)
     {
@@ -258,6 +306,24 @@ public sealed class Game : IBoardView
                 }
             }
         }
+    }
+
+    private int CountAdjacentFlags(int x, int y)
+    {
+        int count = 0;
+
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                if ((dx != 0 || dy != 0) && InBounds(x + dx, y + dy) && _flagged[(y + dy) * Width + x + dx])
+                {
+                    count++;
+                }
+            }
+        }
+
+        return count;
     }
 
     private int CountAdjacentMines(int index)

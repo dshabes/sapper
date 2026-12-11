@@ -12,6 +12,12 @@ public sealed record RevealEvent : InputEvent;
 /// <summary>F: toggle the "suspected mine" mark on the cell under the cursor.</summary>
 public sealed record FlagEvent : InputEvent;
 
+/// <summary>
+/// C or middle click: open the covered neighbours of a revealed number when
+/// the adjacent flags match it.
+/// </summary>
+public sealed record ChordEvent : InputEvent;
+
 /// <summary>R: abandon this board and start a fresh one with the same setup.</summary>
 public sealed record RestartEvent : InputEvent;
 
@@ -31,4 +37,7 @@ public enum PointerAction
 
     /// <summary>Right button pressed.</summary>
     Flag,
+
+    /// <summary>Middle button pressed: chord on the cell.</summary>
+    Chord,
 }
