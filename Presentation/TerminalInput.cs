@@ -222,6 +222,7 @@ public sealed class TerminalInput
     {
         'q' or 'Q' => new QuitEvent(),
         'f' or 'F' => new FlagEvent(),
+        'r' or 'R' => new RestartEvent(),
         ' ' or '\r' or '\n' => new RevealEvent(),
         'h' => new MoveCursorEvent(-1, 0),
         'l' => new MoveCursorEvent(1, 0),

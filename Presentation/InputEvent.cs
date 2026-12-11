@@ -12,6 +12,9 @@ public sealed record RevealEvent : InputEvent;
 /// <summary>F: toggle the "suspected mine" mark on the cell under the cursor.</summary>
 public sealed record FlagEvent : InputEvent;
 
+/// <summary>R: abandon this board and start a fresh one with the same setup.</summary>
+public sealed record RestartEvent : InputEvent;
+
 /// <summary>Mouse report. Coordinates are 1-based terminal cells.</summary>
 public sealed record PointerEvent(int Column, int Row, PointerAction Action) : InputEvent;
 

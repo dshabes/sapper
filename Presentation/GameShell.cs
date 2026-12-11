@@ -6,12 +6,15 @@ namespace Minesweeper.Presentation;
 /// <summary>
 /// Owns the interactive loop: reads events, moves the cursor, invokes the
 /// <see cref="IBoardHooks"/>, and redraws. It never applies game rules itself.
+/// Restarts ask the supplied factory for a fresh board and hooks, so the shell
+/// stays unaware of whether it is driving a game or the renderer preview.
 /// </summary>
 public sealed class GameShell
 {
-    private readonly IBoardView _board;
-    private readonly IBoardHooks _hooks;
+    private readonly Func<(IBoardView Board, IBoardHooks Hooks)> _createBoard;
     private readonly BoardRenderer _renderer;
+    private IBoardView _board;
+    private IBoardHooks _hooks;
     private TerminalInput? _input;
 
     private int _cursorX;
@@ -20,13 +23,17 @@ public sealed class GameShell
     private volatile bool _cancelled;
     private (int Columns, int Rows) _lastSize = (-1, -1);
 
-    public GameShell(IBoardView board, IBoardHooks hooks, BoardRenderer renderer)
+    /// <param name="createBoard">
+    /// Builds one round: the board to draw and the hooks that act on it. It is
+    /// called once now and once for every restart, so a restart can rebuild a
+    /// game with the same setup.
+    /// </param>
+    public GameShell(Func<(IBoardView Board, IBoardHooks Hooks)> createBoard, BoardRenderer renderer)
     {
-        _board = board;
-        _hooks = hooks;
+        _createBoard = createBoard;
         _renderer = renderer;
-        _cursorX = board.Width / 2;
-        _cursorY = board.Height / 2;
+        (_board, _hooks) = createBoard();
+        CenterCursor();
     }
 
     public void Run()
@@ -122,6 +129,9 @@ public sealed class GameShell
                 _hooks.OnFlagToggle(_cursorX, _cursorY);
                 return true;
 
+            case RestartEvent:
+                return Restart();
+
             case QuitEvent:
                 _quit = true;
                 return false;
@@ -144,6 +154,19 @@ public sealed class GameShell
         _cursorY = clampedY;
         _hooks.OnCursorMoved(_cursorX, _cursorY);
         return true;
+    }
+
+    private bool Restart()
+    {
+        (_board, _hooks) = _createBoard();
+        CenterCursor();
+        return true;
+    }
+
+    private void CenterCursor()
+    {
+        _cursorX = _board.Width / 2;
+        _cursorY = _board.Height / 2;
     }
 
     private void Render()

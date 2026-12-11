@@ -21,26 +21,10 @@ try
 
     (int width, int height, int mines) = ResolveSetup(options);
 
-    IBoardView board;
-    IBoardHooks hooks;
-
-    if (options.Demo)
-    {
-        var demo = new Board(width, height, mines);
-        DemoHooks.Seed(demo);
-        board = demo;
-        hooks = new DemoHooks(demo);
-    }
-    else
-    {
-        Random random = options.Seed is { } seed ? new Random(seed) : Random.Shared;
-        var game = new Game(width, height, mines, random);
-        board = game;
-        hooks = new GameHooks(game);
-    }
-
     if (options.Dump)
     {
+        (IBoardView board, _) = CreateBoard();
+
         // No ANSI in the dump so it is readable in a file or a pipe.
         var dumpRenderer = new BoardRenderer(color: false);
         IReadOnlyList<string> lines = dumpRenderer.Render(board, board.Width / 2, board.Height / 2, columns: 120);
@@ -56,7 +40,23 @@ try
     }
 
     var renderer = new BoardRenderer(color: !options.NoColor);
-    new GameShell(board, hooks, renderer).Run();
+    new GameShell(CreateBoard, renderer).Run();
+
+    (IBoardView Board, IBoardHooks Hooks) CreateBoard()
+    {
+        if (options.Demo)
+        {
+            var demo = new Board(width, height, mines);
+            DemoHooks.Seed(demo);
+            return (demo, new DemoHooks(demo));
+        }
+
+        // Re-applying the seed on restart reproduces the layout for the same
+        // first click; without a seed every restart gets a fresh layout.
+        Random random = options.Seed is { } seed ? new Random(seed) : Random.Shared;
+        var game = new Game(width, height, mines, random);
+        return (game, new GameHooks(game));
+    }
 }
 catch (ConfigurationException ex)
 {

@@ -60,6 +60,7 @@ flags. Mines must satisfy `0 <= mines < width * height`.
 | Arrow keys or `hjkl` | move the cursor |
 | `Enter` / `Space` | reveal the cell under the cursor |
 | `F` | flag / unflag the cell under the cursor |
+| `R` | restart with the same setup |
 | Left click | reveal that cell |
 | Right click | flag / unflag that cell |
 | Mouse move | move the cursor |
@@ -100,12 +101,14 @@ MINESWEEPER   9x9, 10 mines
   (4,4)   mines 10   flags 1
   # covered   ! flagged   X exploded   * mine   1-8 nearby
 
-  Arrows move   Enter reveal   F flag   Q quit
+  Arrows move   Enter reveal   F flag   R restart   Q quit
 ```
 
 The status line shows the cursor, configured mine count and flags in use. After
 a win or a loss the last line becomes a banner and the board stops accepting
-reveals and flags.
+reveals and flags. `R` starts a fresh round with the same width, height and mine
+count at any time; with `--seed` the same seed is re-applied, so restarting and
+revealing the same first cell reproduces the layout.
 
 Each cell is two terminal columns wide. The frame starts at column 2, the first
 cell row is row 4 (zero-based); `Presentation/BoardMetrics.cs` is the single
@@ -164,7 +167,7 @@ Configuration/BoardPreset.cs  named board setup and config errors
 Configuration/ConfigurationStore.cs  minesweeper.json loader
 Presentation/BoardRenderer.cs pure board + cursor -> text lines
 Presentation/BoardMetrics.cs  cell size and terminal-coordinate hit-testing
-Presentation/GameShell.cs     input loop, cursor movement, hook dispatch, redraw
+Presentation/GameShell.cs     input loop, cursor movement, restart, hook dispatch, redraw
 Presentation/TerminalInput.cs byte decoder (plain keys, arrows, SGR mouse)
 Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
 Presentation/IBoardHooks.cs   the rule seams

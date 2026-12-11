@@ -74,9 +74,9 @@ public sealed class BoardRenderer
 
     private static string Footer(IBoardView board) => board.Status switch
     {
-        GameStatus.Won => "  You cleared the field!   Q quit",
-        GameStatus.Lost => "  Boom! You hit a mine.   Q quit",
-        _ => "  Arrows move   Enter reveal   F flag   Q quit",
+        GameStatus.Won => "  You cleared the field!   R restart   Q quit",
+        GameStatus.Lost => "  Boom! You hit a mine.   R restart   Q quit",
+        _ => "  Arrows move   Enter reveal   F flag   R restart   Q quit",
     };
 
     private string RenderCell(CellState state, int adjacentMines, bool isCursor)
