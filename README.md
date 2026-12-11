@@ -133,8 +133,15 @@ dotnet run -- --cell 3x3 --demo --dump
 Cell size is purely visual; board width, height and mine counts remain in
 logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
-rows: a 3x3 beginner board needs a 31x37 terminal, so the UI reports "Terminal
-too small" instead of clipping when the window is shorter.
+rows: a 3x3 beginner board needs a 31x37 terminal.
+
+The UI fits the cells to the window, so a short terminal still gets a playable
+board instead of a blank "Terminal too small" screen. It picks the largest cell
+block no bigger than `--cell` that fits: at 24 rows a 3x3 beginner board is
+drawn with 3x1 cells, at 30 rows with 3x2, and from 37 rows with the requested
+3x3. When the size is reduced the status line says so, for example
+`cells 3x1 (3x3 needs 37 rows)`. If even a 2x1 cell does not fit, the
+"Terminal too small" message is shown.
 
 ## Rules layer
 

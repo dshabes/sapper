@@ -25,30 +25,32 @@ public sealed class BoardRenderer
     private const string Reset = "\x1b[0m";
 
     private readonly bool _color;
-    private readonly BoardMetrics _metrics;
 
-    public BoardRenderer(bool color, BoardMetrics? metrics = null)
+    public BoardRenderer(bool color) => _color = color;
+
+    /// <param name="note">
+    /// Optional status suffix, used to explain an automatically reduced cell
+    /// size when the requested one does not fit the terminal.
+    /// </param>
+    public IReadOnlyList<string> Render(
+        IBoardView board,
+        int cursorX,
+        int cursorY,
+        int columns,
+        BoardMetrics metrics,
+        string? note = null)
     {
-        _color = color;
-        _metrics = metrics ?? BoardMetrics.Default;
-    }
-
-    /// <summary>Cell geometry shared with mouse hit-testing.</summary>
-    public BoardMetrics Metrics => _metrics;
-
-    public IReadOnlyList<string> Render(IBoardView board, int cursorX, int cursorY, int columns)
-    {
-        var lines = new List<string>(board.Height * _metrics.CellHeight + 10)
+        var lines = new List<string>(metrics.FrameHeight(board.Height))
         {
             string.Empty,
-            Title(board),
+            Title(board, columns),
             string.Empty,
-            Border(board.Width),
+            Border(board.Width, metrics),
         };
 
         for (int y = 0; y < board.Height; y++)
         {
-            for (int subRow = 0; subRow < _metrics.CellHeight; subRow++)
+            for (int subRow = 0; subRow < metrics.CellHeight; subRow++)
             {
                 var row = new StringBuilder();
                 row.Append(' ', BoardMetrics.LeftMargin).Append('|');
@@ -59,7 +61,8 @@ public sealed class BoardRenderer
                         board.GetState(x, y),
                         board.GetAdjacentMines(x, y),
                         isCursor: x == cursorX && y == cursorY,
-                        subRow));
+                        subRow,
+                        metrics));
                 }
 
                 row.Append('|');
@@ -67,9 +70,9 @@ public sealed class BoardRenderer
             }
         }
 
-        lines.Add(Border(board.Width));
+        lines.Add(Border(board.Width, metrics));
         lines.Add(string.Empty);
-        lines.Add(Fit($"  ({cursorX},{cursorY})   mines {board.MineCount}   flags {board.FlagsUsed}", columns));
+        lines.Add(Fit(Status(board, cursorX, cursorY, note), columns));
         lines.Add(Fit("  # covered   ! flagged   X exploded   * mine   1-8 nearby", columns));
         lines.Add(string.Empty);
         lines.Add(Fit(Footer(board), columns));
@@ -77,18 +80,30 @@ public sealed class BoardRenderer
         return lines;
     }
 
-    private string Title(IBoardView board)
+    private string Title(IBoardView board, int columns)
     {
         string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
-        string setup = $"{board.Width}x{board.Height}, {mines}";
+        string plain = $"MINESWEEPER   {board.Width}x{board.Height}, {mines}";
 
-        return _color
-            ? $"\x1b[1;96mMINESWEEPER{Reset} \x1b[90m{setup}{Reset}"
-            : $"MINESWEEPER   {setup}";
+        // The title has no left margin, so it must not wrap on a narrow
+        // terminal; wrapping would shift the whole frame and break the mouse.
+        if (!_color || plain.Length > columns)
+        {
+            return Fit(plain, columns);
+        }
+
+        string setup = $"{board.Width}x{board.Height}, {mines}";
+        return $"\x1b[1;96mMINESWEEPER{Reset} \x1b[90m{setup}{Reset}";
     }
 
-    private string Border(int width) =>
-        "  +" + new string('-', width * _metrics.CellWidth) + "+";
+    private static string Border(int width, BoardMetrics metrics) =>
+        "  +" + new string('-', width * metrics.CellWidth) + "+";
+
+    private static string Status(IBoardView board, int cursorX, int cursorY, string? note)
+    {
+        string status = $"  ({cursorX},{cursorY})   mines {board.MineCount}   flags {board.FlagsUsed}";
+        return note is null ? status : $"{status}   {note}";
+    }
 
     private static string Footer(IBoardView board) => board.Status switch
     {
@@ -101,31 +116,36 @@ public sealed class BoardRenderer
     /// Renders one terminal row of one cell, always exactly
     /// <see cref="BoardMetrics.CellWidth"/> visible columns wide.
     /// </summary>
-    private string RenderCellRow(CellState state, int adjacentMines, bool isCursor, int subRow)
+    private string RenderCellRow(
+        CellState state,
+        int adjacentMines,
+        bool isCursor,
+        int subRow,
+        BoardMetrics metrics)
     {
-        bool centerRow = subRow == _metrics.CenterRow;
+        bool centerRow = subRow == metrics.CenterRow;
         char glyph = centerRow ? Glyph(state, adjacentMines) : ' ';
 
         if (!_color)
         {
             if (!isCursor)
             {
-                return centerRow ? CellText(glyph) : BlankCell();
+                return centerRow ? CellText(glyph, metrics) : BlankCell(metrics);
             }
 
             // No reverse video in plain mode, so outline the whole padded cell.
-            if (_metrics.CellWidth == 2)
+            if (metrics.CellWidth == 2)
             {
                 return centerRow ? $">{glyph}" : "><";
             }
 
-            var chars = new char[_metrics.CellWidth];
+            var chars = new char[metrics.CellWidth];
             Array.Fill(chars, ' ');
             chars[0] = '>';
             chars[^1] = '<';
             if (centerRow)
             {
-                chars[_metrics.CenterColumn] = glyph;
+                chars[metrics.CenterColumn] = glyph;
             }
 
             return new string(chars);
@@ -134,10 +154,10 @@ public sealed class BoardRenderer
         if (!isCursor && !centerRow)
         {
             // Nothing visible on the padded rows of a non-cursor cell.
-            return BlankCell();
+            return BlankCell(metrics);
         }
 
-        string visible = centerRow ? CellText(glyph) : BlankCell();
+        string visible = centerRow ? CellText(glyph, metrics) : BlankCell(metrics);
         string style = Style(state, adjacentMines, isCursor);
         return $"\x1b[{style}m{visible}{Reset}";
     }
@@ -152,13 +172,13 @@ public sealed class BoardRenderer
         _ => '?',
     };
 
-    private string CellText(char glyph)
+    private static string CellText(char glyph, BoardMetrics metrics)
     {
-        int right = _metrics.CellWidth - _metrics.CenterColumn - 1;
-        return new string(' ', _metrics.CenterColumn) + glyph + new string(' ', right);
+        int right = metrics.CellWidth - metrics.CenterColumn - 1;
+        return new string(' ', metrics.CenterColumn) + glyph + new string(' ', right);
     }
 
-    private string BlankCell() => new(' ', _metrics.CellWidth);
+    private static string BlankCell(BoardMetrics metrics) => new(' ', metrics.CellWidth);
 
     private static string Style(CellState state, int adjacentMines, bool isCursor)
     {

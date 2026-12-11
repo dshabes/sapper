@@ -27,8 +27,9 @@ try
         (IBoardView board, _) = CreateBoard();
 
         // No ANSI in the dump so it is readable in a file or a pipe.
-        var dumpRenderer = new BoardRenderer(color: false, metrics);
-        IReadOnlyList<string> lines = dumpRenderer.Render(board, board.Width / 2, board.Height / 2, columns: 120);
+        var dumpRenderer = new BoardRenderer(color: false);
+        IReadOnlyList<string> lines = dumpRenderer.Render(
+            board, board.Width / 2, board.Height / 2, columns: 120, metrics);
         Console.WriteLine(string.Join('\n', lines));
         return;
     }
@@ -40,8 +41,8 @@ try
         return;
     }
 
-    var renderer = new BoardRenderer(color: !options.NoColor, metrics);
-    new GameShell(CreateBoard, renderer).Run();
+    var renderer = new BoardRenderer(color: !options.NoColor);
+    new GameShell(CreateBoard, renderer, metrics).Run();
 
     (IBoardView Board, IBoardHooks Hooks) CreateBoard()
     {

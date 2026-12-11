@@ -13,9 +13,15 @@ public sealed class GameShell
 {
     private readonly Func<(IBoardView Board, IBoardHooks Hooks)> _createBoard;
     private readonly BoardRenderer _renderer;
+    private readonly BoardMetrics _requestedMetrics;
     private IBoardView _board;
     private IBoardHooks _hooks;
     private TerminalInput? _input;
+
+    // The cell size actually drawn: the requested one when it fits, otherwise
+    // the largest one that does. Hit-testing must use exactly this geometry.
+    private BoardMetrics _metrics;
+    private BoardMetrics? _fitted;
 
     private int _cursorX;
     private int _cursorY;
@@ -28,10 +34,16 @@ public sealed class GameShell
     /// called once now and once for every restart, so a restart can rebuild a
     /// game with the same setup.
     /// </param>
-    public GameShell(Func<(IBoardView Board, IBoardHooks Hooks)> createBoard, BoardRenderer renderer)
+    /// <param name="metrics">The cell size requested on the command line.</param>
+    public GameShell(
+        Func<(IBoardView Board, IBoardHooks Hooks)> createBoard,
+        BoardRenderer renderer,
+        BoardMetrics metrics)
     {
         _createBoard = createBoard;
         _renderer = renderer;
+        _requestedMetrics = metrics;
+        _metrics = metrics;
         (_board, _hooks) = createBoard();
         CenterCursor();
     }
@@ -65,6 +77,7 @@ public sealed class GameShell
                 if (size != _lastSize)
                 {
                     _lastSize = size;
+                    Refit(size);
                     dirty = true;
                 }
 
@@ -99,7 +112,7 @@ public sealed class GameShell
 
             case PointerEvent pointer:
             {
-                if (_renderer.Metrics.HitTest(pointer.Column, pointer.Row, _board.Width, _board.Height) is not { } cell)
+                if (_metrics.HitTest(pointer.Column, pointer.Row, _board.Width, _board.Height) is not { } cell)
                 {
                     return false;
                 }
@@ -180,15 +193,20 @@ public sealed class GameShell
     {
         (int Columns, int Rows) size = WindowSize();
         _lastSize = size;
+        Refit(size);
 
-        IReadOnlyList<string> lines = _renderer.Render(_board, _cursorX, _cursorY, size.Columns);
-        int neededColumns = _renderer.Metrics.FrameWidth(_board.Width);
+        IReadOnlyList<string> lines = _renderer.Render(
+            _board, _cursorX, _cursorY, size.Columns, _metrics, ShrinkNote());
 
-        if (size.Columns < neededColumns || size.Rows < lines.Count)
+        if (_fitted is null)
         {
+            int neededColumns = _requestedMetrics.FrameWidth(_board.Width);
+            int neededRows = _requestedMetrics.FrameHeight(_board.Height);
+
             Console.Out.Write(
                 $"\x1b[H\x1b[0J\x1b[93mTerminal too small\x1b[0m  " +
-                $"need {neededColumns}x{lines.Count}, have {size.Columns}x{size.Rows}\n" +
+                $"need {neededColumns}x{neededRows}, have {size.Columns}x{size.Rows}\n" +
+                "The board does not fit even with 2x1 cells.\n" +
                 "Resize the window, or press Q to quit.\n");
             Console.Out.Flush();
             return;
@@ -209,6 +227,39 @@ public sealed class GameShell
         frame.Append("\x1b[0J");
         Console.Out.Write(frame.ToString());
         Console.Out.Flush();
+    }
+
+    /// <summary>
+    /// Chooses the cell size to draw. A larger block is a preference, so the
+    /// largest one that fits wins; hit-testing uses the same geometry.
+    /// </summary>
+    private void Refit((int Columns, int Rows) size)
+    {
+        _fitted = BoardMetrics.Fit(
+            _requestedMetrics, _board.Width, _board.Height, size.Columns, size.Rows);
+
+        if (_fitted is { } fitted)
+        {
+            _metrics = fitted;
+        }
+    }
+
+    /// <summary>Explains a reduced cell size in the status line, or null.</summary>
+    private string? ShrinkNote()
+    {
+        if (_fitted is not { } fitted
+            || (fitted.CellWidth == _requestedMetrics.CellWidth
+                && fitted.CellHeight == _requestedMetrics.CellHeight))
+        {
+            return null;
+        }
+
+        string requested = $"{_requestedMetrics.CellWidth}x{_requestedMetrics.CellHeight}";
+        string need = _requestedMetrics.FrameHeight(_board.Height) > _lastSize.Rows
+            ? $"needs {_requestedMetrics.FrameHeight(_board.Height)} rows"
+            : $"needs {_requestedMetrics.FrameWidth(_board.Width)} columns";
+
+        return $"cells {fitted.CellWidth}x{fitted.CellHeight} ({requested} {need})";
     }
 
     private static (int Columns, int Rows) WindowSize()

@@ -23,6 +23,9 @@ public sealed class RunOptions
 
         Explicit --width/--height/--mines override the named configuration.
 
+        Cells are reduced automatically when the terminal cannot fit the
+        requested --cell size; the status line shows the size actually used.
+
         Keys   arrows or hjkl move, Enter/Space reveal, F flag, C chord,
                R restart, Q/Esc quit
         Mouse  left click reveals, right click flags, middle click chords,
