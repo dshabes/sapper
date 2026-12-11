@@ -99,7 +99,7 @@ public sealed class GameShell
 
             case PointerEvent pointer:
             {
-                if (BoardMetrics.HitTest(pointer.Column, pointer.Row, _board.Width, _board.Height) is not { } cell)
+                if (_renderer.Metrics.HitTest(pointer.Column, pointer.Row, _board.Width, _board.Height) is not { } cell)
                 {
                     return false;
                 }
@@ -182,7 +182,7 @@ public sealed class GameShell
         _lastSize = size;
 
         IReadOnlyList<string> lines = _renderer.Render(_board, _cursorX, _cursorY, size.Columns);
-        int neededColumns = BoardMetrics.FrameWidth(_board.Width);
+        int neededColumns = _renderer.Metrics.FrameWidth(_board.Width);
 
         if (size.Columns < neededColumns || size.Rows < lines.Count)
         {

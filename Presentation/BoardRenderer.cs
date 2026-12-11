@@ -7,6 +7,12 @@ namespace Minesweeper.Presentation;
 /// Turns a board plus a cursor position into lines of text. Pure: no console
 /// access, so it can be unit-tested or dumped to a file.
 ///
+/// Each cell occupies a <see cref="BoardMetrics.CellWidth"/> x
+/// <see cref="BoardMetrics.CellHeight"/> block. The state glyph sits in the
+/// middle of that block; the rest is blank. The cursor highlights the whole
+/// block, while the logical cursor remains a board cell, so one arrow press
+/// moves one cell rather than one terminal character.
+///
 /// State glyphs are ASCII, and digits are reserved for uncovered cells:
 ///
 ///   #  covered (unknown)          !  flagged by the user
@@ -19,12 +25,20 @@ public sealed class BoardRenderer
     private const string Reset = "\x1b[0m";
 
     private readonly bool _color;
+    private readonly BoardMetrics _metrics;
 
-    public BoardRenderer(bool color) => _color = color;
+    public BoardRenderer(bool color, BoardMetrics? metrics = null)
+    {
+        _color = color;
+        _metrics = metrics ?? BoardMetrics.Default;
+    }
+
+    /// <summary>Cell geometry shared with mouse hit-testing.</summary>
+    public BoardMetrics Metrics => _metrics;
 
     public IReadOnlyList<string> Render(IBoardView board, int cursorX, int cursorY, int columns)
     {
-        var lines = new List<string>(board.Height + 9)
+        var lines = new List<string>(board.Height * _metrics.CellHeight + 10)
         {
             string.Empty,
             Title(board),
@@ -34,19 +48,23 @@ public sealed class BoardRenderer
 
         for (int y = 0; y < board.Height; y++)
         {
-            var row = new StringBuilder();
-            row.Append(' ', BoardMetrics.LeftMargin).Append('|');
-
-            for (int x = 0; x < board.Width; x++)
+            for (int subRow = 0; subRow < _metrics.CellHeight; subRow++)
             {
-                row.Append(RenderCell(
-                    board.GetState(x, y),
-                    board.GetAdjacentMines(x, y),
-                    isCursor: x == cursorX && y == cursorY));
-            }
+                var row = new StringBuilder();
+                row.Append(' ', BoardMetrics.LeftMargin).Append('|');
 
-            row.Append('|');
-            lines.Add(row.ToString());
+                for (int x = 0; x < board.Width; x++)
+                {
+                    row.Append(RenderCellRow(
+                        board.GetState(x, y),
+                        board.GetAdjacentMines(x, y),
+                        isCursor: x == cursorX && y == cursorY,
+                        subRow));
+                }
+
+                row.Append('|');
+                lines.Add(row.ToString());
+            }
         }
 
         lines.Add(Border(board.Width));
@@ -69,8 +87,8 @@ public sealed class BoardRenderer
             : $"MINESWEEPER   {setup}";
     }
 
-    private static string Border(int width) =>
-        "  +" + new string('-', width * BoardMetrics.CellWidth) + "+";
+    private string Border(int width) =>
+        "  +" + new string('-', width * _metrics.CellWidth) + "+";
 
     private static string Footer(IBoardView board) => board.Status switch
     {
@@ -79,28 +97,75 @@ public sealed class BoardRenderer
         _ => "  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit",
     };
 
-    private string RenderCell(CellState state, int adjacentMines, bool isCursor)
+    /// <summary>
+    /// Renders one terminal row of one cell, always exactly
+    /// <see cref="BoardMetrics.CellWidth"/> visible columns wide.
+    /// </summary>
+    private string RenderCellRow(CellState state, int adjacentMines, bool isCursor, int subRow)
     {
-        char glyph = state switch
-        {
-            CellState.Covered => '#',
-            CellState.Flagged => '!',
-            CellState.Mine => '*',
-            CellState.BlownMine => 'X',
-            CellState.Revealed => adjacentMines <= 0 ? ' ' : (char)('0' + Math.Min(adjacentMines, 9)),
-            _ => '?',
-        };
+        bool centerRow = subRow == _metrics.CenterRow;
+        char glyph = centerRow ? Glyph(state, adjacentMines) : ' ';
 
         if (!_color)
         {
-            // Without ANSI there is no reverse video, so mark the cursor with '>'.
-            return isCursor ? $">{glyph}" : $"{glyph} ";
+            if (!isCursor)
+            {
+                return centerRow ? CellText(glyph) : BlankCell();
+            }
+
+            // No reverse video in plain mode, so outline the whole padded cell.
+            if (_metrics.CellWidth == 2)
+            {
+                return centerRow ? $">{glyph}" : "><";
+            }
+
+            var chars = new char[_metrics.CellWidth];
+            Array.Fill(chars, ' ');
+            chars[0] = '>';
+            chars[^1] = '<';
+            if (centerRow)
+            {
+                chars[_metrics.CenterColumn] = glyph;
+            }
+
+            return new string(chars);
         }
 
+        if (!isCursor && !centerRow)
+        {
+            // Nothing visible on the padded rows of a non-cursor cell.
+            return BlankCell();
+        }
+
+        string visible = centerRow ? CellText(glyph) : BlankCell();
+        string style = Style(state, adjacentMines, isCursor);
+        return $"\x1b[{style}m{visible}{Reset}";
+    }
+
+    private static char Glyph(CellState state, int adjacentMines) => state switch
+    {
+        CellState.Covered => '#',
+        CellState.Flagged => '!',
+        CellState.Mine => '*',
+        CellState.BlownMine => 'X',
+        CellState.Revealed => adjacentMines <= 0 ? ' ' : (char)('0' + Math.Min(adjacentMines, 9)),
+        _ => '?',
+    };
+
+    private string CellText(char glyph)
+    {
+        int right = _metrics.CellWidth - _metrics.CenterColumn - 1;
+        return new string(' ', _metrics.CenterColumn) + glyph + new string(' ', right);
+    }
+
+    private string BlankCell() => new(' ', _metrics.CellWidth);
+
+    private static string Style(CellState state, int adjacentMines, bool isCursor)
+    {
         var codes = new List<string>(3);
         if (isCursor)
         {
-            codes.Add("7"); // reverse video
+            codes.Add("7"); // reverse video, applied to the whole cell block
         }
 
         switch (state)
@@ -123,7 +188,7 @@ public sealed class BoardRenderer
                 break;
         }
 
-        return $"\x1b[{string.Join(';', codes)}m{glyph} {Reset}";
+        return string.Join(';', codes);
     }
 
     private static string NumberColor(int adjacentMines) => Math.Clamp(adjacentMines, 1, 8) switch

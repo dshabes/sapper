@@ -12,12 +12,13 @@ reveals, driven by an ASCII terminal UI with keyboard and mouse input.
 dotnet run                            # 9x9, 10 mines
 dotnet run -- --config expert         # named preset from minesweeper.json
 dotnet run -- --width 16 --height 12 --mines 20
+dotnet run -- --cell 3x3              # larger, sparse cells
 dotnet run -- --seed 42               # reproducible layouts for the same first click
 dotnet run -- --demo                  # renderer preview with sample cells, no rules
 dotnet run -- --dump                  # print one frame and exit (no tty needed)
 ```
 
-Options: `--width N`, `--height N`, `--mines N`, `--config NAME`,
+Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--config NAME`,
 `--config-file PATH`, `--list-configs`, `--seed N`, `--demo`, `--no-color`
 (also honours `NO_COLOR`), `--dump`, `-h/--help`.
 
@@ -81,7 +82,8 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
-The cursor is shown with reverse video (colors on) or a `>` prefix (plain mode).
+The cursor highlights the whole cell with reverse video (colors on), or outlines
+it with `>` and `<` markers in plain mode.
 
 ## Layout
 
@@ -112,9 +114,27 @@ reveals, flags and chords. `R` starts a fresh round with the same width, height
 and mine count at any time; with `--seed` the same seed is re-applied, so
 restarting and revealing the same first cell reproduces the layout.
 
-Each cell is two terminal columns wide. The frame starts at column 2, the first
-cell row is row 4 (zero-based); `Presentation/BoardMetrics.cs` is the single
-source of truth for that geometry, shared by the renderer and mouse hit-testing.
+By default each cell is two terminal columns wide and one row tall. The frame
+starts at column 2, the first cell row is row 4 (zero-based);
+`Presentation/BoardMetrics.cs` is the single source of truth for that geometry,
+shared by the renderer and mouse hit-testing.
+
+### Cell size
+
+`--cell WxH` sets the cell block size in terminal characters (width 2-9, height
+1-9). `--cell 3x3` is the sparse experiment: the state glyph sits in the centre
+of a 3x3 block, the rest is blank, and the cursor reverses the whole block.
+
+```bash
+dotnet run -- --cell 3x3
+dotnet run -- --cell 3x3 --demo --dump
+```
+
+Cell size is purely visual; board width, height and mine counts remain in
+logical cells. Arrows still move one logical cell at a time, and a mouse click
+anywhere inside the block selects that cell. Bigger cells use more terminal
+rows: a 3x3 beginner board needs a 31x37 terminal, so the UI reports "Terminal
+too small" instead of clipping when the window is shorter.
 
 ## Rules layer
 
@@ -173,7 +193,7 @@ Rules/Game.cs                 mine placement, reveals, flags, win/loss
 Configuration/BoardPreset.cs  named board setup and config errors
 Configuration/ConfigurationStore.cs  minesweeper.json loader
 Presentation/BoardRenderer.cs pure board + cursor -> text lines
-Presentation/BoardMetrics.cs  cell size and terminal-coordinate hit-testing
+Presentation/BoardMetrics.cs  cell geometry, frame size and hit-testing
 Presentation/GameShell.cs     input loop, cursor movement, restart, hook dispatch, redraw
 Presentation/TerminalInput.cs byte decoder (plain keys, arrows, SGR mouse)
 Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting

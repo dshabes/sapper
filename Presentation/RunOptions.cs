@@ -11,6 +11,7 @@ public sealed class RunOptions
           --width N        board width in cells (default 9, or the preset's)
           --height N       board height in cells (default 9, or the preset's)
           --mines N        number of mines (default 10, or the preset's)
+          --cell WxH       cell size in terminal characters (default 2x1, try 3x3)
           --config NAME    use a named configuration from the config file
           --config-file P  read configurations from file P
           --list-configs   list the named configurations and exit
@@ -38,6 +39,12 @@ public sealed class RunOptions
     /// <summary>Mine count, or null to use the preset / default.</summary>
     public int? Mines { get; private init; }
 
+    /// <summary>Cell width in terminal columns, or null for the default 2.</summary>
+    public int? CellWidth { get; private init; }
+
+    /// <summary>Cell height in terminal rows, or null for the default 1.</summary>
+    public int? CellHeight { get; private init; }
+
     /// <summary>Name of a preset in the configuration file.</summary>
     public string? ConfigName { get; private init; }
 
@@ -62,6 +69,8 @@ public sealed class RunOptions
         int? width = null;
         int? height = null;
         int? mines = null;
+        int? cellWidth = null;
+        int? cellHeight = null;
         string? configName = null;
         string? configFile = null;
         bool listConfigs = false;
@@ -83,6 +92,9 @@ public sealed class RunOptions
                     break;
                 case "--mines":
                     mines = NextInt(args, ref i, "--mines", minimum: 0);
+                    break;
+                case "--cell":
+                    (cellWidth, cellHeight) = NextCellSize(args, ref i, "--cell");
                     break;
                 case "--config":
                     configName = NextValue(args, ref i, "--config");
@@ -118,6 +130,8 @@ public sealed class RunOptions
             Width = width,
             Height = height,
             Mines = mines,
+            CellWidth = cellWidth,
+            CellHeight = cellHeight,
             ConfigName = configName,
             ConfigFile = configFile,
             ListConfigs = listConfigs,
@@ -154,5 +168,23 @@ public sealed class RunOptions
         return int.TryParse(raw, out int value)
             ? value
             : throw new ArgumentException($"{name} expects an integer.");
+    }
+
+    private static (int Width, int Height) NextCellSize(string[] args, ref int index, string name)
+    {
+        string raw = NextValue(args, ref index, name);
+        string[] parts = raw.Split('x', 'X');
+
+        if (parts.Length != 2
+            || !int.TryParse(parts[0], out int width)
+            || !int.TryParse(parts[1], out int height)
+            || width is < 2 or > 9
+            || height is < 1 or > 9)
+        {
+            throw new ArgumentException(
+                $"{name} expects WxH with width 2-9 and height 1-9 (for example 3x3).");
+        }
+
+        return (width, height);
     }
 }
