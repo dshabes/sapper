@@ -1,0 +1,126 @@
+# CLI Minesweeper
+
+Terminal Minesweeper, currently **presentation only**: it draws the field, moves a
+cursor, decodes keyboard and mouse input, and calls into hooks — but it does not
+yet implement any game rules.
+
+## Requirements
+
+- .NET 10 SDK
+- Linux or macOS terminal (`stty` is used to switch the tty into raw mode)
+
+```bash
+dotnet run                 # 9x9, all covered
+dotnet run -- --demo       # seeded board + throwaway hooks so states are visible
+dotnet run -- --width 16 --height 12 --demo
+dotnet run -- --dump       # print one frame and exit (no tty needed)
+```
+
+Options: `--width N`, `--height N`, `--demo`, `--no-color` (also honours
+`NO_COLOR`), `--dump`, `-h/--help`.
+
+## Controls
+
+| Input | Action |
+|---|---|
+| Arrow keys or `hjkl` | move the cursor |
+| `Enter` / `Space` | reveal the cell under the cursor |
+| `F` | flag / unflag the cell under the cursor |
+| Left click | reveal that cell |
+| Right click | flag / unflag that cell |
+| Mouse move | move the cursor |
+| `Q` / `Esc` / `Ctrl+C` | quit and restore the terminal |
+
+## Cell states
+
+All state glyphs are ASCII, and digits are reserved for uncovered cells:
+
+| Glyph | State | Meaning |
+|---|---|---|
+| `#` | `Covered` | still unknown |
+| `!` | `Flagged` | user marked it as a suspected mine |
+| `*` | `BlownMine` | a mine that was uncovered and exploded |
+| `1`–`8` | `Revealed` | that many neighbouring mines |
+| blank | `Revealed` | uncovered with zero neighbouring mines |
+
+The cursor is shown with reverse video (colors on) or a `>` prefix (plain mode).
+
+## Layout
+
+```
+MINESWEEPER
+
+  +------------------+
+  |! # # # # # # # # |
+  |# # # # #   # # # |
+  |# # 3 # # # # # # |
+  |# # # # # # # # # |
+  |# # # # # # # # # |
+  |# # # # # # # # # |
+  |# # # # # # # # # |
+  |# # # # # # # # # |
+  |# # # # # # # # * |
+  +------------------+
+
+  (4,4)   # covered   ! flagged   * blown   1-8 nearby
+  Arrows move   Enter reveal   F flag   Q quit
+```
+
+Each cell is two terminal columns wide. The frame starts at column 2, the first
+cell row is row 4 (zero-based); `Presentation/BoardMetrics.cs` is the single
+source of truth for that geometry, shared by the renderer and mouse hit-testing.
+
+## Where the rules will go
+
+`Presentation/IBoardHooks.cs` is the seam:
+
+```csharp
+public interface IBoardHooks
+{
+    void OnReveal(int x, int y) { }        // Enter/Space or left click
+    void OnFlagToggle(int x, int y) { }    // F or right click
+    void OnCursorMoved(int x, int y) { }
+    void OnQuit() { }
+}
+```
+
+`GameShell` never mutates the board. It reports events, then redraws — so a
+controller can place mines, flood-fill reveals, track win/lose, etc., and the
+screen simply reflects the model afterwards. The shell re-renders after every
+hook call, so mutations are picked up immediately.
+
+`Model/Board.cs` is a dumb store: cell state and adjacent-mine count per cell,
+with no knowledge of mines, rules, or moves.
+
+## Project layout
+
+```
+Program.cs                    argument parsing and composition
+Model/CellState.cs            the four visible states
+Model/Board.cs                plain rectangular state container
+Presentation/BoardRenderer.cs pure board + cursor -> text lines
+Presentation/BoardMetrics.cs  cell size and terminal-coordinate hit-testing
+Presentation/GameShell.cs     input loop, cursor movement, hook dispatch, redraw
+Presentation/TerminalInput.cs byte decoder (plain keys, arrows, SGR mouse)
+Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
+Presentation/IBoardHooks.cs   the rule seams
+Presentation/DemoHooks.cs     throwaway --demo wiring (no real rules)
+Presentation/RunOptions.cs    command-line options
+```
+
+## Implementation notes
+
+- **Input does not use `Console.Read`.** .NET's console input stream re-applies
+  the tty state it captured at startup on its first read, which silently undoes
+  raw mode and wedges the read. Input is therefore read from `/dev/tty` through a
+  `FileStream` on a background thread.
+- **Raw mode** is applied with `stty` (`-icanon -echo -ixon`), and the exact
+  previous state (`stty -g`) is restored on exit, including on `Ctrl+C` and on
+  exceptions.
+- **Alternate screen** (DEC 1049) keeps the game out of scrollback.
+- **Mouse** uses SGR reporting (DEC 1003 + 1006). Any-motion tracking drives the
+  cursor; releases and wheel events are ignored.
+- **Escape** is disambiguated from the start of an escape sequence by a 60 ms
+  quiet period (arrow keys arrive as `ESC [ x`).
+- `--demo` only exists to eyeball the renderer before the rules exist. It stamps
+  arbitrary numbers on reveal and toggles flags; it is not the game.
