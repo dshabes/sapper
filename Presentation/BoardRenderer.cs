@@ -348,12 +348,20 @@ public sealed class BoardRenderer
 
     private static readonly string[] ArtLegend =
     {
-        "  ##.  |##  .*.  .*.",
-        "  ##.  |#.  *@*  *X*",
-        "  ...  |..  .*.  .*.",
-        "  covered flagged mine blown",
+        LegendRow(CoveredArt[0], FlagArt[0], MineArt[0], BlownMineArt[0]),
+        LegendRow(CoveredArt[1], FlagArt[1], MineArt[1], BlownMineArt[1]),
+        LegendRow(CoveredArt[2], FlagArt[2], MineArt[2], BlownMineArt[2]),
+        LegendRow("covered", "flagged", "mine", "blown"),
         "  1-8 nearby",
     };
+
+    /// <summary>
+    /// Lays out four legend entries so each tile sits directly above its name.
+    /// The names are wider than the 3x3 tiles, so the columns are 8, 8 and 7
+    /// characters wide; the whole line is exactly 30 columns at most.
+    /// </summary>
+    private static string LegendRow(string a, string b, string c, string d) =>
+        "  " + a.PadRight(8) + b.PadRight(8) + c.PadRight(7) + d;
 
     /// <summary>
     /// Appends the legend. The compact one wraps in the side panel and is
