@@ -21,8 +21,9 @@ namespace Minesweeper.Presentation;
 ///   (blank)  uncovered with zero neighbouring mines
 ///
 /// States may also provide art for blocks of at least 3x3. The art is
-/// centred in the block, so a pennant flag stays recognisable instead of
-/// shrinking to a single thin `!`.
+/// centred in the block, and each state gets its own background colour, so a
+/// covered tile, a flag, an intact mine and the exploded mine stay distinct
+/// even when they sit next to each other.
 /// </summary>
 public sealed class BoardRenderer
 {
@@ -39,6 +40,37 @@ public sealed class BoardRenderer
     /// flags from merging into one solid band.
     /// </summary>
     private static readonly string[] FlagArt = { "|##", "|#.", "|.." };
+
+    /// <summary>
+    /// Covered-cell art: a 2x2 tile in the top-left of the block. Leaving the
+    /// right column and bottom row blank keeps the tile glyphs from merging
+    /// into one solid block even though the field has no separator columns.
+    ///
+    ///   ##.
+    ///   ##.
+    ///   ...
+    /// </summary>
+    private static readonly string[] CoveredArt = { "##.", "##.", "..." };
+
+    /// <summary>
+    /// Revealed-mine art: a round body with four spikes.
+    ///
+    ///   .*.
+    ///   *@*
+    ///   .*.
+    /// </summary>
+    private static readonly string[] MineArt = { ".*.", "*@*", ".*." };
+
+    /// <summary>
+    /// Exploded-mine art: the same silhouette as an intact mine, with an X
+    /// body. The whole block gets a red background so the explosion stands
+    /// out from the other revealed mines.
+    ///
+    ///   .*.
+    ///   *X*
+    ///   .*.
+    /// </summary>
+    private static readonly string[] BlownMineArt = { ".*.", "*X*", ".*." };
 
     private readonly bool _color;
 
@@ -328,7 +360,7 @@ public sealed class BoardRenderer
     {
         if (Art(state) is { } art && UseArt(metrics))
         {
-            return RenderArtRow(art, subRow, isCursor, metrics);
+            return RenderArtRow(state, art, subRow, isCursor, metrics);
         }
 
         bool centerRow = subRow == metrics.CenterRow;
@@ -376,7 +408,10 @@ public sealed class BoardRenderer
     /// </summary>
     private static string[]? Art(CellState state) => state switch
     {
+        CellState.Covered => CoveredArt,
         CellState.Flagged => FlagArt,
+        CellState.Mine => MineArt,
+        CellState.BlownMine => BlownMineArt,
         _ => null,
     };
 
@@ -388,7 +423,12 @@ public sealed class BoardRenderer
     /// Renders one terminal row of a cell that has art. The art is centred in
     /// the block; any remaining rows and columns stay blank.
     /// </summary>
-    private string RenderArtRow(string[] art, int subRow, bool isCursor, BoardMetrics metrics)
+    private string RenderArtRow(
+        CellState state,
+        string[] art,
+        int subRow,
+        bool isCursor,
+        BoardMetrics metrics)
     {
         int top = (metrics.CellHeight - art.Length) / 2;
         int left = (metrics.CellWidth - art[0].Length) / 2;
@@ -396,6 +436,14 @@ public sealed class BoardRenderer
         var chars = new char[metrics.CellWidth];
         var styles = new string?[metrics.CellWidth];
         Array.Fill(chars, ' ');
+
+        // The state background fills the whole cell, including the blank dots
+        // in the art, so the block reads as one coloured tile.
+        string? blankStyle = ArtStyle(state, glyph: null);
+        if (blankStyle is not null)
+        {
+            Array.Fill(styles, blankStyle);
+        }
 
         int artRow = subRow - top;
         if (artRow >= 0 && artRow < art.Length)
@@ -410,7 +458,7 @@ public sealed class BoardRenderer
                 }
 
                 chars[column] = line[i];
-                styles[column] = ArtStyle(line[i]);
+                styles[column] = ArtStyle(state, line[i]);
             }
         }
 
@@ -430,8 +478,50 @@ public sealed class BoardRenderer
         return Emit(chars, styles, isCursor);
     }
 
-    /// <summary>Grey for the pole, red for the pennant.</summary>
-    private static string ArtStyle(char c) => c == '|' ? "90" : "91";
+    /// <summary>
+    /// Background colour that identifies the state. Revealed cells keep the
+    /// terminal's own background.
+    /// </summary>
+    private static string? ArtBackground(CellState state) => state switch
+    {
+        CellState.Covered => "48;5;236",   // very dark grey
+        CellState.Flagged => "48;5;52",    // dark maroon
+        CellState.Mine => "48;5;58",       // dark olive
+        CellState.BlownMine => "41",       // bright red, like the explosion
+        _ => null,
+    };
+
+    /// <summary>
+    /// Foreground colour for an art character, or for the blank fill of a cell
+    /// (glyph is null). The blank foreground matters when the cursor reverses
+    /// the block.
+    /// </summary>
+    private static string ArtForeground(CellState state, char? glyph) => state switch
+    {
+        CellState.Covered => "37",                        // light grey tile
+        CellState.Flagged => glyph switch
+        {
+            '|' => "37",                                  // grey pole
+            '#' => "91",                                  // red pennant
+            _ => "97",
+        },
+        CellState.Mine => glyph switch
+        {
+            '*' => "93",                                  // yellow spikes
+            _ => "97",                                    // white body
+        },
+        CellState.BlownMine => "97",                      // white burst on red
+        _ => "37",
+    };
+
+    /// <summary>Complete SGR style for an art character or blank fill.</summary>
+    private static string? ArtStyle(CellState state, char? glyph)
+    {
+        string? background = ArtBackground(state);
+        return background is null
+            ? null
+            : $"{ArtForeground(state, glyph)};{background}";
+    }
 
     /// <summary>
     /// Writes the row in as few colour spans as possible. With the cursor

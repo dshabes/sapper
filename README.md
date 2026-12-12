@@ -82,18 +82,23 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
-In cells at least 3x3 (`--cell 3x3` or larger) a flag is drawn as a grey pole
-with a red pennant centred in the block, rather than a single `!`:
+In cells at least 3x3 (`--cell 3x3` or larger) the covered, flagged,
+intact-mine and exploded-mine states are drawn as tiles centred in the block,
+and each state has its own background colour:
 
 ```
-|##
-|#.
-|..
+covered   flag    mine    blown
+##.       |##     .*.     .*.
+##.       |#.     *@*     *X*
+...       |..     .*.     .*.
 ```
 
-The pole keeps neighbouring flags from merging into one solid band. Smaller
-cells keep the compact `!` glyph. The cursor highlights the whole cell with
-reverse video (colors on), or marks its left edge with `>` in plain mode.
+Covered tiles use a very dark grey background, flags a dark maroon, intact
+mines a dark olive, and the exploded mine bright red. The flag's pole stays on
+the left edge so neighbouring flags do not merge into one solid band. Revealed
+cells keep the terminal background and their number, and the compact glyphs
+above are still used in smaller cells. The cursor highlights the whole cell
+with reverse video (colors on), or marks its left edge with `>` in plain mode.
 
 ## Layout
 
@@ -133,8 +138,8 @@ source of truth for that geometry, shared by the renderer and mouse hit-testing.
 `--cell WxH` sets the cell block size in terminal characters (width 2-9, height
 1-9). `--cell 3x3` is the sparse experiment: the state glyph sits in the centre
 of a 3x3 block, the rest is blank, and the cursor reverses the whole block.
-States that have larger art use it in blocks of at least 3x3; the flag is the
-first, drawn as a grey pole with a red pennant.
+States with larger art use it in blocks of at least 3x3: covered cells, flags,
+intact mines and the exploded mine, each with its own background colour.
 
 ```bash
 dotnet run -- --cell 3x3

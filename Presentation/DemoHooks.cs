@@ -15,6 +15,7 @@ public sealed class DemoHooks(Board board) : IBoardHooks
         Put(board, 0, 0, CellState.Flagged);
         Put(board, 2, 2, CellState.Revealed, adjacent: 3);
         Put(board, 5, 1, CellState.Revealed, adjacent: 0);
+        Put(board, board.Width - 3, board.Height - 3, CellState.Mine);
         Put(board, board.Width - 1, board.Height - 1, CellState.BlownMine);
 
         static void Put(Board board, int x, int y, CellState state, int adjacent = 0)
