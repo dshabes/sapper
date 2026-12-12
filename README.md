@@ -109,8 +109,8 @@ marks the cell's left edge with `>` instead.
   |! # # # # # # # # |
   |# # # # #   # # # |  (4,4)   mines 10   flags 1
   |# # 3 # # # # # # |
-  |# # # # # # # # # |  # covered   ! flagged   X exploded   * mine   1-8 nearby
-  |# # # # >## # # # |
+  |# # # # # # # # # |  # covered   ! flagged   X exploded   * mine
+  |# # # # >## # # # |  1-8 = adjacent mines
   |# # # # # # # # # |
   |# # # # # # # # # |
   |# # # # # # # # # |

@@ -332,7 +332,14 @@ public sealed class BoardRenderer
 
     private static string Status(IBoardView board, int cursorX, int cursorY, string? note)
     {
-        string status = $"  ({cursorX},{cursorY})   mines {board.MineCount}   flags {board.FlagsUsed}";
+        // Keep the coordinate field a fixed width so moving between one- and
+        // two-digit positions does not shift the rest of the status line.
+        int xWidth = Math.Max(1, (board.Width - 1).ToString().Length);
+        int yWidth = Math.Max(1, (board.Height - 1).ToString().Length);
+        string position =
+            $"({cursorX.ToString().PadLeft(xWidth)},{cursorY.ToString().PadLeft(yWidth)})";
+        string status =
+            $"  {position}   mines {board.MineCount}   flags {board.FlagsUsed}";
         return note is null ? status : $"{status}   {note}";
     }
 
@@ -344,7 +351,7 @@ public sealed class BoardRenderer
     };
 
     private const string CompactLegend =
-        "  # covered   ! flagged   X exploded   * mine   1-8 nearby";
+        "  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines";
 
     private static readonly string[] ArtLegend =
     {
@@ -352,7 +359,7 @@ public sealed class BoardRenderer
         LegendRow(CoveredArt[1], FlagArt[1], MineArt[1], BlownMineArt[1]),
         LegendRow(CoveredArt[2], FlagArt[2], MineArt[2], BlownMineArt[2]),
         LegendRow("covered", "flagged", "mine", "blown"),
-        "  1-8 nearby",
+        "  1-8 = adjacent mines",
     };
 
     /// <summary>
