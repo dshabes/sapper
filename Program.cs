@@ -26,10 +26,15 @@ try
     {
         (IBoardView board, _) = CreateBoard();
 
-        // No ANSI in the dump so it is readable in a file or a pipe.
+        // No ANSI in the dump so it is readable in a file or a pipe. Pretend
+        // the terminal is 120x40 so the dump shows the normal side-panel
+        // layout and any automatic cell-size reduction.
         var dumpRenderer = new BoardRenderer(color: false);
+        BoardMetrics dumpMetrics =
+            BoardMetrics.Fit(metrics, board.Width, board.Height, columns: 120, rows: 40)
+            ?? metrics;
         IReadOnlyList<string> lines = dumpRenderer.Render(
-            board, board.Width / 2, board.Height / 2, columns: 120, metrics);
+            board, board.Width / 2, board.Height / 2, columns: 120, dumpMetrics);
         Console.WriteLine(string.Join('\n', lines));
         return;
     }

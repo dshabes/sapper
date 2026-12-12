@@ -25,6 +25,8 @@ public sealed class RunOptions
 
         Cells are reduced automatically when the terminal cannot fit the
         requested --cell size; the status line shows the size actually used.
+        The field sits on the left with the messages to its right; narrow
+        terminals fall back to messages above and below the field.
 
         Keys   arrows or hjkl move, Enter/Space reveal, F flag, C chord,
                R restart, Q/Esc quit

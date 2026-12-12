@@ -200,8 +200,9 @@ public sealed class GameShell
 
         if (_fitted is null)
         {
-            int neededColumns = _requestedMetrics.FrameWidth(_board.Width);
-            int neededRows = _requestedMetrics.FrameHeight(_board.Height);
+            // Even the default 2x1 cell does not fit, in either layout.
+            int neededColumns = BoardMetrics.Default.FrameWidth(_board.Width);
+            int neededRows = BoardMetrics.Default.TotalHeight(_board.Height);
 
             Console.Out.Write(
                 $"\x1b[H\x1b[0J\x1b[93mTerminal too small\x1b[0m  " +
@@ -255,9 +256,24 @@ public sealed class GameShell
         }
 
         string requested = $"{_requestedMetrics.CellWidth}x{_requestedMetrics.CellHeight}";
-        string need = _requestedMetrics.FrameHeight(_board.Height) > _lastSize.Rows
-            ? $"needs {_requestedMetrics.FrameHeight(_board.Height)} rows"
-            : $"needs {_requestedMetrics.FrameWidth(_board.Width)} columns";
+        int neededRows = _board.Height * _requestedMetrics.CellHeight
+            + BoardMetrics.FrameBorderRows
+            + (fitted.SidePanel ? 0 : BoardMetrics.StackedChromeRows);
+        int neededColumns;
+
+        if (fitted.SidePanel)
+        {
+            neededColumns = _requestedMetrics.FrameWidth(_board.Width)
+                + BoardMetrics.PanelGap + BoardMetrics.MinimumPanelWidth;
+        }
+        else
+        {
+            neededColumns = _requestedMetrics.FrameWidth(_board.Width);
+        }
+
+        string need = neededRows > _lastSize.Rows
+            ? $"needs {neededRows} rows"
+            : $"needs {neededColumns} columns";
 
         return $"cells {fitted.CellWidth}x{fitted.CellHeight} ({requested} {need})";
     }

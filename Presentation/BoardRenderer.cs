@@ -56,11 +56,22 @@ public sealed class BoardRenderer
         BoardMetrics metrics,
         string? note = null)
     {
-        var lines = new List<string>(metrics.FrameHeight(board.Height))
+        IReadOnlyList<string> frame = RenderFrame(board, cursorX, cursorY, metrics);
+
+        return metrics.SidePanel
+            ? RenderSide(board, cursorX, cursorY, columns, metrics, note, frame)
+            : RenderStacked(board, cursorX, cursorY, columns, metrics, note, frame);
+    }
+
+    /// <summary>Top border, cell rows and bottom border, without any messages.</summary>
+    private IReadOnlyList<string> RenderFrame(
+        IBoardView board,
+        int cursorX,
+        int cursorY,
+        BoardMetrics metrics)
+    {
+        var frame = new List<string>(metrics.FrameHeight(board.Height))
         {
-            string.Empty,
-            Title(board, columns),
-            string.Empty,
             Border(board.Width, metrics),
         };
 
@@ -82,27 +93,190 @@ public sealed class BoardRenderer
                 }
 
                 row.Append('|');
-                lines.Add(row.ToString());
+                frame.Add(row.ToString());
             }
         }
 
-        lines.Add(Border(board.Width, metrics));
+        frame.Add(Border(board.Width, metrics));
+        return frame;
+    }
+
+    private IReadOnlyList<string> RenderStacked(
+        IBoardView board,
+        int cursorX,
+        int cursorY,
+        int columns,
+        BoardMetrics metrics,
+        string? note,
+        IReadOnlyList<string> frame)
+    {
+        var lines = new List<string>(metrics.TotalHeight(board.Height))
+        {
+            string.Empty,
+            Title(board, columns),
+            string.Empty,
+        };
+
+        lines.AddRange(frame);
         lines.Add(string.Empty);
         lines.Add(Fit(Status(board, cursorX, cursorY, note), columns));
-        lines.Add(Fit(UseArt(metrics)
-                ? "  # covered   |## flagged   X exploded   * mine   1-8 nearby"
-                : "  # covered   ! flagged   X exploded   * mine   1-8 nearby",
-            columns));
+        lines.Add(Fit(Legend(metrics), columns));
         lines.Add(string.Empty);
         lines.Add(Fit(Footer(board), columns));
 
         return lines;
     }
 
-    private string Title(IBoardView board, int columns)
+    /// <summary>
+    /// Field on the left, then the messages in a panel to its right. The
+    /// footer is pushed down to the bottom border's row so a tall field does
+    /// not leave an unbalanced block of empty text.
+    /// </summary>
+    private IReadOnlyList<string> RenderSide(
+        IBoardView board,
+        int cursorX,
+        int cursorY,
+        int columns,
+        BoardMetrics metrics,
+        string? note,
+        IReadOnlyList<string> frame)
+    {
+        int panelWidth = metrics.PanelWidth(columns, board.Width);
+        List<string> top = SidePanelTop(board, cursorX, cursorY, note, metrics, panelWidth);
+
+        var bottom = new List<string>();
+        AppendWrapped(bottom, Footer(board), panelWidth);
+
+        int bottomStart = Math.Max(top.Count, frame.Count - bottom.Count);
+        int total = Math.Max(frame.Count, bottomStart + bottom.Count);
+
+        var lines = new List<string>(total);
+        for (int i = 0; i < total; i++)
+        {
+            string left = i < frame.Count ? frame[i] : string.Empty;
+            string right =
+                i < top.Count ? top[i]
+                : i >= bottomStart ? bottom[i - bottomStart]
+                : string.Empty;
+
+            lines.Add(ComposeLine(left, i < frame.Count, right, metrics, board.Width));
+        }
+
+        return lines;
+    }
+
+    private List<string> SidePanelTop(
+        IBoardView board,
+        int cursorX,
+        int cursorY,
+        string? note,
+        BoardMetrics metrics,
+        int panelWidth)
+    {
+        var lines = new List<string>();
+        string plainTitle = PlainTitle(board);
+
+        if (_color && plainTitle.Length <= panelWidth)
+        {
+            lines.Add(ColouredTitle(board));
+        }
+        else
+        {
+            AppendWrapped(lines, plainTitle, panelWidth);
+        }
+
+        lines.Add(string.Empty);
+        AppendWrapped(lines, Status(board, cursorX, cursorY, note), panelWidth);
+        lines.Add(string.Empty);
+        AppendWrapped(lines, Legend(metrics), panelWidth);
+        return lines;
+    }
+
+    private static string ComposeLine(
+        string left,
+        bool hasFrame,
+        string right,
+        BoardMetrics metrics,
+        int boardWidth)
+    {
+        if (right.Length == 0)
+        {
+            return left;
+        }
+
+        int visible = hasFrame ? metrics.FrameWidth(boardWidth) : 0;
+        int padding = Math.Max(0, metrics.PanelColumn(boardWidth) - visible);
+        return left + new string(' ', padding) + right;
+    }
+
+    /// <summary>
+    /// Word wrap for the plain-text panel messages. Phrases separated by
+    /// three spaces (legend entries, footer actions) are kept together, so
+    /// "X exploded" does not split across lines when a message wraps.
+    /// </summary>
+    private static void AppendWrapped(List<string> lines, string text, int width)
+    {
+        if (width <= 0)
+        {
+            lines.Add(text.Trim());
+            return;
+        }
+
+        foreach (string item in text.Trim().Split(
+            "   ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            List<string> parts = WrapLongItem(item, width);
+            for (int i = 0; i < parts.Count; i++)
+            {
+                string part = parts[i];
+                bool joinsPrevious = i == 0
+                    && lines.Count > 0
+                    && lines[^1].Length > 0
+                    && lines[^1].Length + 3 + part.Length <= width;
+
+                if (joinsPrevious)
+                {
+                    lines[^1] += "   " + part;
+                }
+                else
+                {
+                    lines.Add(part);
+                }
+            }
+        }
+    }
+
+    /// <summary>Splits one item that is itself wider than the panel.</summary>
+    private static List<string> WrapLongItem(string item, int width)
+    {
+        var parts = new List<string>();
+        string rest = item;
+
+        while (rest.Length > width)
+        {
+            int cut = rest.LastIndexOf(' ', width);
+            if (cut <= 0)
+            {
+                cut = width;
+            }
+
+            parts.Add(rest[..cut].TrimEnd());
+            rest = rest[cut..].TrimStart();
+        }
+
+        parts.Add(rest);
+        return parts;
+    }
+
+    private static string PlainTitle(IBoardView board)
     {
         string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
-        string plain = $"MINESWEEPER   {board.Width}x{board.Height}, {mines}";
+        return $"MINESWEEPER   {board.Width}x{board.Height}, {mines}";
+    }
+
+    private string Title(IBoardView board, int columns)
+    {
+        string plain = PlainTitle(board);
 
         // The title has no left margin, so it must not wrap on a narrow
         // terminal; wrapping would shift the whole frame and break the mouse.
@@ -111,6 +285,12 @@ public sealed class BoardRenderer
             return Fit(plain, columns);
         }
 
+        return ColouredTitle(board);
+    }
+
+    private string ColouredTitle(IBoardView board)
+    {
+        string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
         string setup = $"{board.Width}x{board.Height}, {mines}";
         return $"\x1b[1;96mMINESWEEPER{Reset} \x1b[90m{setup}{Reset}";
     }
@@ -130,6 +310,10 @@ public sealed class BoardRenderer
         GameStatus.Lost => "  Boom! You hit a mine.   R restart   Q quit",
         _ => "  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit",
     };
+
+    private static string Legend(BoardMetrics metrics) => UseArt(metrics)
+        ? "  # covered   |## flagged   X exploded   * mine   1-8 nearby"
+        : "  # covered   ! flagged   X exploded   * mine   1-8 nearby";
 
     /// <summary>
     /// Renders one terminal row of one cell, always exactly

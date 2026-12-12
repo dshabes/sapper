@@ -98,36 +98,35 @@ reverse video (colors on), or marks its left edge with `>` in plain mode.
 ## Layout
 
 ```
-MINESWEEPER   9x9, 10 mines
-
-  +------------------+
+  +------------------+  MINESWEEPER   9x9, 10 mines
   |! # # # # # # # # |
-  |# # # # #   # # # |
+  |# # # # #   # # # |  (4,4)   mines 10   flags 1
   |# # 3 # # # # # # |
-  |# # # # # # # # # |
+  |# # # # # # # # # |  # covered   ! flagged   X exploded   * mine   1-8 nearby
   |# # # # >## # # # |
   |# # # # # # # # # |
   |# # # # # # # # # |
   |# # # # # # # # # |
-  |# # # # # # # # X |
-  +------------------+
-
-  (4,4)   mines 10   flags 1
-  # covered   ! flagged   X exploded   * mine   1-8 nearby
-
-  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit
+  |# # # # # # # # # |
+  +------------------+  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit
 ```
 
+The title, cursor position, mine count, flag count, legend and footer sit in a
+panel to the right of the field, so the field only needs its top and bottom
+border rows. The footer is pushed down to the bottom border's row. On a
+terminal too narrow for the panel, the UI falls back to the older stacked
+layout with the title above and the messages below the field.
+
 The status line shows the cursor, configured mine count and flags in use. After
-a win or a loss the last line becomes a banner and the board stops accepting
+a win or a loss the footer becomes a banner and the board stops accepting
 reveals, flags and chords. `R` starts a fresh round with the same width, height
 and mine count at any time; with `--seed` the same seed is re-applied, so
 restarting and revealing the same first cell reproduces the layout.
 
 By default each cell is two terminal columns wide and one row tall. The frame
-starts at column 2, the first cell row is row 4 (zero-based);
-`Presentation/BoardMetrics.cs` is the single source of truth for that geometry,
-shared by the renderer and mouse hit-testing.
+starts at column 2; with the side panel its top border is row 0 and the first
+cell row is row 1 (zero-based). `Presentation/BoardMetrics.cs` is the single
+source of truth for that geometry, shared by the renderer and mouse hit-testing.
 
 ### Cell size
 
@@ -145,15 +144,19 @@ dotnet run -- --cell 3x3 --demo --dump
 Cell size is purely visual; board width, height and mine counts remain in
 logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
-rows: a 3x3 beginner board needs a 31x37 terminal.
+rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
+roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
+31x37 instead.
 
 The UI fits the cells to the window, so a short terminal still gets a playable
-board instead of a blank "Terminal too small" screen. It picks the largest cell
-block no bigger than `--cell` that fits: at 24 rows a 3x3 beginner board is
-drawn with 3x1 cells, at 30 rows with 3x2, and from 37 rows with the requested
-3x3. When the size is reduced the status line says so, for example
-`cells 3x1 (3x3 needs 37 rows)`. If even a 2x1 cell does not fit, the
-"Terminal too small" message is shown.
+board instead of a blank "Terminal too small" screen. It prefers the side panel
+and falls back to the stacked layout when the window is too narrow. Within the
+chosen layout it picks the largest cell block no bigger than `--cell` that fits:
+with the side panel a 3x3 beginner board is drawn with 3x2 cells at 24-28 rows
+and the requested 3x3 from 29 rows. When the size is reduced the status line
+says so, for example `cells 3x2 (3x3 needs 29 rows)`. If even a 2x1 cell does
+not fit, the "Terminal too small" message is shown. `--dump` uses a 120x40
+virtual terminal and shows the same layout selection.
 
 ## Rules layer
 
