@@ -19,10 +19,26 @@ namespace Minesweeper.Presentation;
 ///   X  the mine that exploded     *  other mines, shown after a loss
 ///   1-8  mines in the neighbouring cells
 ///   (blank)  uncovered with zero neighbouring mines
+///
+/// States may also provide art for blocks of at least 3x3. The art is
+/// centred in the block, so a pennant flag stays recognisable instead of
+/// shrinking to a single thin `!`.
 /// </summary>
 public sealed class BoardRenderer
 {
     private const string Reset = "\x1b[0m";
+
+    /// <summary>
+    /// Flag art for cells of at least 3x3: a grey pole with a red pennant.
+    ///
+    ///   |##
+    ///   |#.
+    ///   |..
+    ///
+    /// A dot is a blank. Keeping the pole at the left edge stops adjacent
+    /// flags from merging into one solid band.
+    /// </summary>
+    private static readonly string[] FlagArt = { "|##", "|#.", "|.." };
 
     private readonly bool _color;
 
@@ -73,7 +89,10 @@ public sealed class BoardRenderer
         lines.Add(Border(board.Width, metrics));
         lines.Add(string.Empty);
         lines.Add(Fit(Status(board, cursorX, cursorY, note), columns));
-        lines.Add(Fit("  # covered   ! flagged   X exploded   * mine   1-8 nearby", columns));
+        lines.Add(Fit(UseArt(metrics)
+                ? "  # covered   |## flagged   X exploded   * mine   1-8 nearby"
+                : "  # covered   ! flagged   X exploded   * mine   1-8 nearby",
+            columns));
         lines.Add(string.Empty);
         lines.Add(Fit(Footer(board), columns));
 
@@ -123,6 +142,11 @@ public sealed class BoardRenderer
         int subRow,
         BoardMetrics metrics)
     {
+        if (Art(state) is { } art && UseArt(metrics))
+        {
+            return RenderArtRow(art, subRow, isCursor, metrics);
+        }
+
         bool centerRow = subRow == metrics.CenterRow;
         char glyph = centerRow ? Glyph(state, adjacentMines) : ' ';
 
@@ -161,6 +185,106 @@ public sealed class BoardRenderer
         string style = Style(state, adjacentMines, isCursor);
         return $"\x1b[{style}m{visible}{Reset}";
     }
+
+    /// <summary>
+    /// Art for states that fill a whole block, or null when the state only
+    /// needs the single-glyph rendering used by the default 2x1 cell.
+    /// </summary>
+    private static string[]? Art(CellState state) => state switch
+    {
+        CellState.Flagged => FlagArt,
+        _ => null,
+    };
+
+    /// <summary>True when the cell block is big enough to show state art.</summary>
+    private static bool UseArt(BoardMetrics metrics) =>
+        metrics.CellWidth >= 3 && metrics.CellHeight >= 3;
+
+    /// <summary>
+    /// Renders one terminal row of a cell that has art. The art is centred in
+    /// the block; any remaining rows and columns stay blank.
+    /// </summary>
+    private string RenderArtRow(string[] art, int subRow, bool isCursor, BoardMetrics metrics)
+    {
+        int top = (metrics.CellHeight - art.Length) / 2;
+        int left = (metrics.CellWidth - art[0].Length) / 2;
+
+        var chars = new char[metrics.CellWidth];
+        var styles = new string?[metrics.CellWidth];
+        Array.Fill(chars, ' ');
+
+        int artRow = subRow - top;
+        if (artRow >= 0 && artRow < art.Length)
+        {
+            string line = art[artRow];
+            for (int i = 0; i < line.Length; i++)
+            {
+                int column = left + i;
+                if (line[i] == '.' || column < 0 || column >= chars.Length)
+                {
+                    continue;
+                }
+
+                chars[column] = line[i];
+                styles[column] = ArtStyle(line[i]);
+            }
+        }
+
+        if (!_color)
+        {
+            // Plain mode has no reverse video and no spare column for an
+            // outline, so mark the cursor on the cell's left edge instead of
+            // erasing the art.
+            if (isCursor)
+            {
+                chars[0] = '>';
+            }
+
+            return new string(chars);
+        }
+
+        return Emit(chars, styles, isCursor);
+    }
+
+    /// <summary>Grey for the pole, red for the pennant.</summary>
+    private static string ArtStyle(char c) => c == '|' ? "90" : "91";
+
+    /// <summary>
+    /// Writes the row in as few colour spans as possible. With the cursor
+    /// active every span also reverses, so the whole block is highlighted.
+    /// </summary>
+    private static string Emit(char[] chars, string?[] styles, bool isCursor)
+    {
+        var output = new StringBuilder(chars.Length + 16);
+        int i = 0;
+
+        while (i < chars.Length)
+        {
+            string? style = EffectiveStyle(styles[i], isCursor);
+            int end = i + 1;
+            while (end < chars.Length && EffectiveStyle(styles[end], isCursor) == style)
+            {
+                end++;
+            }
+
+            string run = new string(chars, i, end - i);
+            if (style is null)
+            {
+                output.Append(run);
+            }
+            else
+            {
+                output.Append("\x1b[").Append(style).Append('m').Append(run).Append(Reset);
+            }
+
+            i = end;
+        }
+
+        return output.ToString();
+    }
+
+    private static string? EffectiveStyle(string? style, bool isCursor) =>
+        !isCursor ? style : style is null ? "7" : $"7;{style}";
 
     private static char Glyph(CellState state, int adjacentMines) => state switch
     {

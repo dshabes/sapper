@@ -31,6 +31,7 @@ public sealed class RunOptions
         Mouse  left click reveals, right click flags, middle click chords,
                moving the mouse moves the cursor
         Cells  # covered   ! flagged   X exploded   * mine   1-8 mines nearby (blank = zero)
+               In cells of 3x3 or larger a flag is a grey pole with a red pennant.
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>

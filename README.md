@@ -82,8 +82,18 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
-The cursor highlights the whole cell with reverse video (colors on), or outlines
-it with `>` and `<` markers in plain mode.
+In cells at least 3x3 (`--cell 3x3` or larger) a flag is drawn as a grey pole
+with a red pennant centred in the block, rather than a single `!`:
+
+```
+|##
+|#.
+|..
+```
+
+The pole keeps neighbouring flags from merging into one solid band. Smaller
+cells keep the compact `!` glyph. The cursor highlights the whole cell with
+reverse video (colors on), or marks its left edge with `>` in plain mode.
 
 ## Layout
 
@@ -124,6 +134,8 @@ shared by the renderer and mouse hit-testing.
 `--cell WxH` sets the cell block size in terminal characters (width 2-9, height
 1-9). `--cell 3x3` is the sparse experiment: the state glyph sits in the centre
 of a 3x3 block, the rest is blank, and the cursor reverses the whole block.
+States that have larger art use it in blocks of at least 3x3; the flag is the
+first, drawn as a grey pole with a red pennant.
 
 ```bash
 dotnet run -- --cell 3x3
