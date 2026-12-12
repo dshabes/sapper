@@ -580,6 +580,14 @@ public sealed class BoardRenderer
 
     private static string Style(CellState state, int adjacentMines, bool isCursor)
     {
+        // A revealed cell is highlighted with a blue background rather than
+        // reverse video: reversing would make the background take on the
+        // digit's colour, which changes from cell to cell.
+        if (isCursor && state == CellState.Revealed)
+        {
+            return "97;44";
+        }
+
         var codes = new List<string>(3);
         if (isCursor)
         {

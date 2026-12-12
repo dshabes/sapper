@@ -97,8 +97,10 @@ Covered tiles use a very dark grey background, flags a dark maroon, intact
 mines a dark olive, and the exploded mine bright red. The flag's pole stays on
 the left edge so neighbouring flags do not merge into one solid band. Revealed
 cells keep the terminal background and their number, and the compact glyphs
-above are still used in smaller cells. The cursor highlights the whole cell
-with reverse video (colors on), or marks its left edge with `>` in plain mode.
+above are still used in smaller cells. The cursor highlights the whole cell:
+art states use reverse video, while revealed cells use a blue background so
+the highlight does not take on the digit's colour. In plain mode the cursor
+marks the cell's left edge with `>` instead.
 
 ## Layout
 
@@ -137,7 +139,8 @@ source of truth for that geometry, shared by the renderer and mouse hit-testing.
 
 `--cell WxH` sets the cell block size in terminal characters (width 2-9, height
 1-9). `--cell 3x3` is the sparse experiment: the state glyph sits in the centre
-of a 3x3 block, the rest is blank, and the cursor reverses the whole block.
+of a 3x3 block, the rest is blank, and the cursor highlights the whole block:
+reverse video for covered and art states, a blue background for revealed cells.
 States with larger art use it in blocks of at least 3x3: covered cells, flags,
 intact mines and the exploded mine, each with its own background colour.
 
