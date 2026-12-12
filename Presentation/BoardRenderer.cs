@@ -152,7 +152,7 @@ public sealed class BoardRenderer
         lines.AddRange(frame);
         lines.Add(string.Empty);
         lines.Add(Fit(Status(board, cursorX, cursorY, note), columns));
-        lines.Add(Fit(Legend(metrics), columns));
+        AppendLegend(lines, metrics, columns, wrap: false);
         lines.Add(string.Empty);
         lines.Add(Fit(Footer(board), columns));
 
@@ -220,7 +220,7 @@ public sealed class BoardRenderer
         lines.Add(string.Empty);
         AppendWrapped(lines, Status(board, cursorX, cursorY, note), panelWidth);
         lines.Add(string.Empty);
-        AppendWrapped(lines, Legend(metrics), panelWidth);
+        AppendLegend(lines, metrics, panelWidth, wrap: true);
         return lines;
     }
 
@@ -343,9 +343,41 @@ public sealed class BoardRenderer
         _ => "  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit",
     };
 
-    private static string Legend(BoardMetrics metrics) => UseArt(metrics)
-        ? "  # covered   |## flagged   X exploded   * mine   1-8 nearby"
-        : "  # covered   ! flagged   X exploded   * mine   1-8 nearby";
+    private const string CompactLegend =
+        "  # covered   ! flagged   X exploded   * mine   1-8 nearby";
+
+    private static readonly string[] ArtLegend =
+    {
+        "  ##.  |##  .*.  .*.",
+        "  ##.  |#.  *@*  *X*",
+        "  ...  |..  .*.  .*.",
+        "  covered flagged mine blown",
+        "  1-8 nearby",
+    };
+
+    /// <summary>
+    /// Appends the legend. The compact one wraps in the side panel and is
+    /// clipped in the fixed-width stacked layout; the art legend is already
+    /// split into fixed rows and only needs clipping.
+    /// </summary>
+    private static void AppendLegend(List<string> lines, BoardMetrics metrics, int width, bool wrap)
+    {
+        if (UseArt(metrics))
+        {
+            foreach (string line in ArtLegend)
+            {
+                lines.Add(Fit(line, width));
+            }
+        }
+        else if (wrap)
+        {
+            AppendWrapped(lines, CompactLegend, width);
+        }
+        else
+        {
+            lines.Add(Fit(CompactLegend, width));
+        }
+    }
 
     /// <summary>
     /// Renders one terminal row of one cell, always exactly
@@ -417,7 +449,7 @@ public sealed class BoardRenderer
 
     /// <summary>True when the cell block is big enough to show state art.</summary>
     private static bool UseArt(BoardMetrics metrics) =>
-        metrics.CellWidth >= 3 && metrics.CellHeight >= 3;
+        BoardMetrics.UsesArt(metrics.CellWidth, metrics.CellHeight);
 
     /// <summary>
     /// Renders one terminal row of a cell that has art. The art is centred in

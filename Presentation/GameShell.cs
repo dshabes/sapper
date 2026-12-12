@@ -258,7 +258,10 @@ public sealed class GameShell
         string requested = $"{_requestedMetrics.CellWidth}x{_requestedMetrics.CellHeight}";
         int neededRows = _board.Height * _requestedMetrics.CellHeight
             + BoardMetrics.FrameBorderRows
-            + (fitted.SidePanel ? 0 : BoardMetrics.StackedChromeRows);
+            + (fitted.SidePanel
+                ? 0
+                : BoardMetrics.StackedChromeRowsFor(
+                    _requestedMetrics.CellWidth, _requestedMetrics.CellHeight));
         int neededColumns;
 
         if (fitted.SidePanel)

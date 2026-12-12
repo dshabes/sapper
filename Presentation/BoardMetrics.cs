@@ -26,7 +26,8 @@ public enum BoardLayout
 /// In <see cref="BoardLayout.Side"/> the frame starts at row 0 and the panel
 /// occupies the columns to its right. In <see cref="BoardLayout.Stacked"/> the
 /// frame starts at row 3, with a blank row, the title and another blank row
-/// above it, and five message rows below it.
+/// above it, and the message rows below it. The message block is taller when
+/// the five-line art legend is used.
 /// </summary>
 public sealed class BoardMetrics
 {
@@ -43,8 +44,14 @@ public sealed class BoardMetrics
     public const int MinimumPanelWidth = 30;
 
     // Stacked layout: blank, title, blank above the frame, then blank, status,
-    // legend, blank and footer below it.
-    public const int StackedChromeRows = 8;
+    // legend, blank and footer below it. The art legend adds four rows.
+    public const int BaseStackedChromeRows = 8;
+
+    /// <summary>Extra rows the five-line art legend needs over the compact one.</summary>
+    private const int ArtLegendExtraRows = 4;
+
+    /// <summary>Cell width and height at which state art and the art legend are used.</summary>
+    public const int ArtCellSize = 3;
 
     /// <summary>Top and bottom border rows of the field.</summary>
     public const int FrameBorderRows = 2;
@@ -97,9 +104,19 @@ public sealed class BoardMetrics
     public int FrameHeight(int boardHeight) =>
         boardHeight * CellHeight + FrameBorderRows;
 
+    /// <summary>True when cells are large enough for the per-state art.</summary>
+    public static bool UsesArt(int cellWidth, int cellHeight) =>
+        cellWidth >= ArtCellSize && cellHeight >= ArtCellSize;
+
+    /// <summary>Message rows used below the frame by the stacked layout.</summary>
+    public static int StackedChromeRowsFor(int cellWidth, int cellHeight) =>
+        BaseStackedChromeRows + (UsesArt(cellWidth, cellHeight) ? ArtLegendExtraRows : 0);
+
     /// <summary>Rows needed for the frame plus the stacked message lines.</summary>
     public int TotalHeight(int boardHeight) =>
-        SidePanel ? FrameHeight(boardHeight) : FrameHeight(boardHeight) + StackedChromeRows;
+        SidePanel
+            ? FrameHeight(boardHeight)
+            : FrameHeight(boardHeight) + StackedChromeRowsFor(CellWidth, CellHeight);
 
     /// <summary>Column where the side panel starts.</summary>
     public int PanelColumn(int boardWidth) => FrameWidth(boardWidth) + PanelGap;
@@ -160,17 +177,43 @@ public sealed class BoardMetrics
         int columns,
         int rows)
     {
-        int availableRows = rows - StackedChromeRows - 2;
         int availableColumns = columns - LeftMargin - 2;
-
-        if (availableRows < boardHeight || availableColumns < boardWidth * 2)
+        if (availableColumns < boardWidth * 2)
         {
             return null;
         }
 
-        int cellHeight = Math.Min(requested.CellHeight, availableRows / boardHeight);
         int cellWidth = Math.Min(requested.CellWidth, availableColumns / boardWidth);
-        return new BoardMetrics(cellWidth, cellHeight);
+
+        BoardMetrics? Candidate(int chromeRows)
+        {
+            int availableRows = rows - chromeRows - 2;
+            if (availableRows < boardHeight)
+            {
+                return null;
+            }
+
+            int cellHeight = Math.Min(requested.CellHeight, availableRows / boardHeight);
+            return new BoardMetrics(cellWidth, cellHeight);
+        }
+
+        BoardMetrics? compact = Candidate(BaseStackedChromeRows);
+        if (compact is null || !UsesArt(compact.CellWidth, compact.CellHeight))
+        {
+            return compact;
+        }
+
+        // Art cells also need the taller art legend. If that no longer fits,
+        // cap the height below the art threshold and keep the compact legend
+        // instead of overflowing the frame.
+        BoardMetrics? art = Candidate(
+            StackedChromeRowsFor(compact.CellWidth, compact.CellHeight));
+        if (art is { } candidate && UsesArt(candidate.CellWidth, candidate.CellHeight))
+        {
+            return candidate;
+        }
+
+        return new BoardMetrics(compact.CellWidth, Math.Min(compact.CellHeight, ArtCellSize - 1));
     }
 
     /// <summary>

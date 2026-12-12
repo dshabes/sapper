@@ -142,7 +142,8 @@ source of truth for that geometry, shared by the renderer and mouse hit-testing.
 of a 3x3 block, the rest is blank, and the cursor highlights the whole block:
 reverse video for covered and art states, a blue background for revealed cells.
 States with larger art use it in blocks of at least 3x3: covered cells, flags,
-intact mines and the exploded mine, each with its own background colour.
+intact mines and the exploded mine, each with its own background colour. The
+legend switches to the same four tiles, with their names underneath.
 
 ```bash
 dotnet run -- --cell 3x3
@@ -154,7 +155,7 @@ logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
 rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
 roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
-31x37 instead.
+31x41 instead, because the five-line art legend is longer than the compact one.
 
 The UI fits the cells to the window, so a short terminal still gets a playable
 board instead of a blank "Terminal too small" screen. It prefers the side panel
