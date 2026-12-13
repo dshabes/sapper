@@ -11,7 +11,8 @@ public sealed class RunOptions
           --width N        board width in cells (default 9, or the preset's)
           --height N       board height in cells (default 9, or the preset's)
           --mines N        number of mines (default 10, or the preset's)
-          --cell WxH       cell size in terminal characters (default 2x1, try 3x3)
+          --cell WxH       cell size in terminal characters (default 3x3, W 2-9 H 1-9)
+          --compact        use the original 2x1 single-line cells (same as --cell 2x1)
           --config NAME    use a named configuration from the config file
           --config-file P  read configurations from file P
           --list-configs   list the named configurations and exit
@@ -25,6 +26,7 @@ public sealed class RunOptions
 
         Cells are reduced automatically when the terminal cannot fit the
         requested --cell size; the status line shows the size actually used.
+        The last of --cell and --compact wins when both are given.
         The field sits on the left with the messages to its right; narrow
         terminals fall back to messages above and below the field.
 
@@ -48,10 +50,10 @@ public sealed class RunOptions
     /// <summary>Mine count, or null to use the preset / default.</summary>
     public int? Mines { get; private init; }
 
-    /// <summary>Cell width in terminal columns, or null for the default 2.</summary>
+    /// <summary>Cell width in terminal columns, or null for the default 3.</summary>
     public int? CellWidth { get; private init; }
 
-    /// <summary>Cell height in terminal rows, or null for the default 1.</summary>
+    /// <summary>Cell height in terminal rows, or null for the default 3.</summary>
     public int? CellHeight { get; private init; }
 
     /// <summary>Name of a preset in the configuration file.</summary>
@@ -104,6 +106,10 @@ public sealed class RunOptions
                     break;
                 case "--cell":
                     (cellWidth, cellHeight) = NextCellSize(args, ref i, "--cell");
+                    break;
+                case "--compact":
+                    cellWidth = BoardMetrics.Compact.CellWidth;
+                    cellHeight = BoardMetrics.Compact.CellHeight;
                     break;
                 case "--config":
                     configName = NextValue(args, ref i, "--config");

@@ -541,7 +541,7 @@ public sealed class BoardRenderer
 
     /// <summary>
     /// Art for states that fill a whole block, or null when the state only
-    /// needs the single-glyph rendering used by the default 2x1 cell.
+    /// needs the single-glyph rendering used by the compact 2x1 cell.
     /// </summary>
     private static string[]? Art(CellState state) => state switch
     {

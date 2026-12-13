@@ -20,7 +20,9 @@ try
     }
 
     (int width, int height, int mines) = ResolveSetup(options);
-    var metrics = new BoardMetrics(options.CellWidth ?? 2, options.CellHeight ?? 1);
+    var metrics = new BoardMetrics(
+        options.CellWidth ?? BoardMetrics.Standard.CellWidth,
+        options.CellHeight ?? BoardMetrics.Standard.CellHeight);
 
     if (options.Dump)
     {

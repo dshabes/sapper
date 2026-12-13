@@ -15,7 +15,8 @@ public enum BoardLayout
 /// lands on the same cell the user sees highlighted.
 ///
 /// A cell is <see cref="CellWidth"/> terminal columns wide and
-/// <see cref="CellHeight"/> terminal rows tall. The default is 2x1.
+/// <see cref="CellHeight"/> terminal rows tall. The default request is the
+/// 3x3 art tile; <see cref="Compact"/> is the original 2x1 single-line cell.
 ///
 /// The field itself is always:
 ///
@@ -31,8 +32,11 @@ public enum BoardLayout
 /// </summary>
 public sealed class BoardMetrics
 {
+    /// <summary>The default cell request: the 3x3 block with per-state art.</summary>
+    public static BoardMetrics Standard { get; } = new(3, 3);
+
     /// <summary>The original single-line cell: two columns wide, one row tall.</summary>
-    public static BoardMetrics Default { get; } = new(2, 1);
+    public static BoardMetrics Compact { get; } = new(2, 1);
 
     /// <summary>Blank columns in front of the frame's left border.</summary>
     public const int LeftMargin = 2;

@@ -9,18 +9,19 @@ reveals, driven by an ASCII terminal UI with keyboard and mouse input.
 - Linux or macOS terminal (`stty` is used to switch the tty into raw mode)
 
 ```bash
-dotnet run                            # 9x9, 10 mines
+dotnet run                            # 9x9, 10 mines, 3x3 tiles
+dotnet run -- --compact               # original 2x1 single-line cells
 dotnet run -- --config expert         # named preset from minesweeper.json
 dotnet run -- --width 16 --height 12 --mines 20
-dotnet run -- --cell 3x3              # larger, sparse cells
+dotnet run -- --cell 5x3              # custom tile size
 dotnet run -- --seed 42               # reproducible layouts for the same first click
 dotnet run -- --demo                  # renderer preview with sample cells, no rules
 dotnet run -- --dump                  # print one frame and exit (no tty needed)
 ```
 
-Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--config NAME`,
-`--config-file PATH`, `--list-configs`, `--seed N`, `--demo`, `--no-color`
-(also honours `NO_COLOR`), `--dump`, `-h/--help`.
+Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--compact`,
+`--config NAME`, `--config-file PATH`, `--list-configs`, `--seed N`, `--demo`,
+`--no-color` (also honours `NO_COLOR`), `--dump`, `-h/--help`.
 
 Explicit `--width` / `--height` / `--mines` override the named configuration,
 so `--config expert --width 10` gives a 10x16 board with 99 mines.
@@ -82,9 +83,9 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
-In cells at least 3x3 (`--cell 3x3` or larger) the covered, flagged,
-intact-mine and exploded-mine states are drawn as tiles centred in the block,
-and each state has its own background colour:
+The default cells are 3x3 tiles, so the covered, flagged, intact-mine and
+exploded-mine states are drawn as tiles centred in the block, each with its own
+background colour:
 
 ```
 covered   flag    mine    blown
@@ -92,6 +93,8 @@ covered   flag    mine    blown
  .#.      .!.     *@*     *X*
  ...      ...     .*.     .*.
 ```
+
+`--compact` (or any `--cell` below 3x3) returns to the single-glyph table above.
 
 A covered cell is a single hash in the middle of the tile: one glyph cannot
 reach an edge, so neighbouring covered cells never share a glyph even though
@@ -106,7 +109,7 @@ alternates between dark amber (`#875f00`) and cone orange (`#d75f00`). The bang
 is a pale orange (`#ffd787`), and the two tile shades keep a lump of flags
 readable. Intact mines keep a dark olive background and the exploded mine
 bright red. Revealed cells keep the terminal background and their number, and
-the compact glyphs above are still used in smaller cells. The cursor highlights
+the compact glyphs above are still used with `--compact`. The cursor highlights
 the whole cell: art states use reverse video, while revealed cells use a yellow
 background with a black digit, so the highlight does not take on the digit's
 colour. In plain mode the cursor marks the cell's left edge with `>` instead.
@@ -114,16 +117,25 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
 ## Layout
 
 ```
-  +------------------+  MINESWEEPER   9x9, 10 mines
-  |! # # # # # # # # |
-  |# # # # #   # # # |  (4,4)   mines 10   flags 1
-  |# # 3 # # # # # # |
-  |# # # # # # # # # |  # covered   ! flagged   X exploded   * mine
-  |# # # # >## # # # |  1-8 = adjacent mines
-  |# # # # # # # # # |
-  |# # # # # # # # # |
-  |# # # # # # # # # |
-  |# # # # # # # # # |
+  +------------------+  MINESWEEPER   6x6, 5 mines
+  |                  |
+  | !  #  #  #  #  # |  (3,3)   mines 5   flags 1
+  |                  |
+  |                  |    ...     ...     .*.    .*.
+  | #  #  #  #  #    |    .#.     .!.     *@*    *X*
+  |                  |    ...     ...     .*.    .*.
+  |                  |    covered flagged mine   blown
+  | #  #  3  #  #  # |    1-8 = adjacent mines
+  |                  |
+  |         >*       |
+  | #  #  # >@* #  # |
+  |         >*       |
+  |                  |
+  | #  #  #  #  #  # |
+  |                  |
+  |                * |
+  | #  #  #  #  # *X*|
+  |                * |
   +------------------+  Arrows move   Enter reveal   F flag   C open around   R restart   Q quit
 ```
 
@@ -139,25 +151,28 @@ reveals, flags and opening around. `R` starts a fresh round with the same width,
 height and mine count at any time; with `--seed` the same seed is re-applied, so
 restarting and revealing the same first cell reproduces the layout.
 
-By default each cell is two terminal columns wide and one row tall. The frame
-starts at column 2; with the side panel its top border is row 0 and the first
-cell row is row 1 (zero-based). `Presentation/BoardMetrics.cs` is the single
-source of truth for that geometry, shared by the renderer and mouse hit-testing.
+By default each cell is three terminal columns wide and three rows tall;
+`--compact` restores the original two columns by one row. The frame starts at
+column 2; with the side panel its top border is row 0 and the first cell row is
+row 1 (zero-based). `Presentation/BoardMetrics.cs` is the single source of truth
+for that geometry, shared by the renderer and mouse hit-testing.
 
 ### Cell size
 
-`--cell WxH` sets the cell block size in terminal characters (width 2-9, height
-1-9). `--cell 3x3` is the sparse experiment: the state glyph sits in the centre
-of a 3x3 block, the rest is blank, and the cursor highlights the whole block:
-reverse video for covered and art states, a yellow background for revealed cells.
-States with larger art use it in blocks of at least 3x3: covered cells, flags,
-intact mines and the exploded mine, each with its own background colour. The
-legend switches to the same four tiles, with their names underneath; its
-covered and flagged tiles are painted like board tiles instead of showing bare
-ASCII.
+Cells default to `3x3`, the sparse block where the state glyph sits in the
+centre and the rest is blank. `--cell WxH` sets the block size in terminal
+characters (width 2-9, height 1-9), and `--compact` is shorthand for
+`--cell 2x1`, the original single-line cell. If both are given, the last one
+wins. The cursor highlights the whole block: reverse video for covered and art
+states, a yellow background for revealed cells. States with larger art use it in
+blocks of at least 3x3: covered cells, flags, intact mines and the exploded mine,
+each with its own background colour. The legend switches to the same four tiles,
+with their names underneath; its covered and flagged tiles are painted like
+board tiles instead of showing bare ASCII.
 
 ```bash
-dotnet run -- --cell 3x3
+dotnet run -- --compact
+dotnet run -- --cell 5x3
 dotnet run -- --cell 3x3 --demo --dump
 ```
 
@@ -171,11 +186,11 @@ roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
 The UI fits the cells to the window, so a short terminal still gets a playable
 board instead of a blank "Terminal too small" screen. It prefers the side panel
 and falls back to the stacked layout when the window is too narrow. Within the
-chosen layout it picks the largest cell block no bigger than `--cell` that fits:
-with the side panel a 3x3 beginner board is drawn with 3x2 cells at 24-28 rows
-and the requested 3x3 from 29 rows. When the size is reduced the status line
-says so, for example `cells 3x2 (3x3 needs 29 rows)`. If even a 2x1 cell does
-not fit, the "Terminal too small" message is shown. `--dump` uses a 120x40
+chosen layout it picks the largest cell block no bigger than the request that
+fits: with the side panel a 3x3 beginner board is drawn with 3x2 cells at 24-28
+rows and the requested 3x3 from 29 rows. When the size is reduced the status
+line says so, for example `cells 3x2 (3x3 needs 29 rows)`. If even a 2x1 cell
+does not fit, the "Terminal too small" message is shown. `--dump` uses a 120x40
 virtual terminal and shows the same layout selection.
 
 ## Rules layer

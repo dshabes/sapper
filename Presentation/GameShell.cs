@@ -200,9 +200,9 @@ public sealed class GameShell
 
         if (_fitted is null)
         {
-            // Even the default 2x1 cell does not fit, in either layout.
-            int neededColumns = BoardMetrics.Default.FrameWidth(_board.Width);
-            int neededRows = BoardMetrics.Default.TotalHeight(_board.Height);
+            // Even the compact 2x1 cell does not fit, in either layout.
+            int neededColumns = BoardMetrics.Compact.FrameWidth(_board.Width);
+            int neededRows = BoardMetrics.Compact.TotalHeight(_board.Height);
 
             Console.Out.Write(
                 $"\x1b[H\x1b[0J\x1b[93mTerminal too small\x1b[0m  " +
