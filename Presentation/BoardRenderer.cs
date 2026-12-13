@@ -26,7 +26,7 @@ namespace Minesweeper.Presentation;
 /// even when they sit next to each other. Covered cells alternate between two
 /// dark blues by board position: a single centred hash has no edge glyph to
 /// separate neighbours, so the shade change is what keeps each tile visible.
-/// Flags use the same trick in reds, and keep the pole-and-pennant silhouette
+/// Flags use the same trick in reds, and fall back to the compact `!` glyph
 /// when colour is off so they cannot be confused with covered cells.
 /// </summary>
 public sealed class BoardRenderer
@@ -34,10 +34,9 @@ public sealed class BoardRenderer
     private const string Reset = "\x1b[0m";
 
     /// <summary>
-    /// Flag art for cells of at least 3x3 in colour mode: a single hash, like a
-    /// covered cell, recoloured red so it cannot be mistaken for one. The cell
-    /// background alternates between two reds, which keeps a lump of flagged
-    /// cells readable.
+    /// Flag art for cells of at least 3x3: the same single hash a covered cell
+    /// uses, recoloured red. The cell background alternates between two reds,
+    /// which keeps a lump of flagged cells readable.
     ///
     ///   ...
     ///   .#.
@@ -46,17 +45,15 @@ public sealed class BoardRenderer
     private static readonly string[] FlagArt = { "...", ".#.", "..." };
 
     /// <summary>
-    /// Flag art used when colour is off: a grey pole with a red pennant.
+    /// Flag art without colour. The block stays a single centred glyph, but it
+    /// is the compact flag glyph rather than a hash, because colour is the only
+    /// thing that tells a red hash from a covered one.
     ///
-    ///   |##
-    ///   |#.
-    ///   |..
-    ///
-    /// Without colour a red hash would be identical to a covered hash, so plain
-    /// mode keeps the old silhouette as the only way to tell the states apart.
-    /// A dot is a blank.
+    ///   ...
+    ///   .!.
+    ///   ...
     /// </summary>
-    private static readonly string[] FlagPoleArt = { "|##", "|#.", "|.." };
+    private static readonly string[] FlagPlainArt = { "...", ".!.", "..." };
 
     /// <summary>
     /// Covered-cell art: a single hash centred in the block.
@@ -557,8 +554,8 @@ public sealed class BoardRenderer
     {
         CellState.Covered => CoveredArt,
         // Without colour the red hash would look exactly like a covered cell,
-        // so plain mode keeps the pole-and-pennant silhouette.
-        CellState.Flagged => _color ? FlagArt : FlagPoleArt,
+        // so plain mode shows the compact flag glyph instead.
+        CellState.Flagged => _color ? FlagArt : FlagPlainArt,
         CellState.Mine => MineArt,
         CellState.BlownMine => BlownMineArt,
         _ => null,

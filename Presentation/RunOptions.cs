@@ -35,7 +35,7 @@ public sealed class RunOptions
         Cells  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines (blank = zero)
                At 3x3 or larger a covered cell is a hash on an alternating
                blue tile and a flag is a red hash on an alternating red tile;
-               without colour a flag falls back to a pole and pennant.
+               without colour a flag's hash becomes !.
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>

@@ -108,9 +108,8 @@ background and their number, and the compact glyphs above are still used in
 smaller cells. The cursor highlights the whole cell: art states use reverse
 video, while revealed cells use a blue background so the highlight does not
 take on the digit's colour. In plain mode the cursor marks the cell's left edge
-with `>` instead, and a flag falls back to its pole-and-pennant silhouette
-(`|##` / `|#.` / `|..`) because a red hash would be indistinguishable from a
-covered hash without colour.
+with `>` instead, and a flag's centred hash becomes `!`, because a red hash
+would be indistinguishable from a covered hash without colour.
 
 ## Layout
 
