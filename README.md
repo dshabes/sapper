@@ -96,9 +96,10 @@ covered   flag    mine    blown
 A covered cell is a single hash in the middle of the tile: one glyph cannot
 reach an edge, so neighbouring covered cells never share a glyph even though
 the field has no separator columns. Because there is no edge glyph, the tile
-background alternates between two blues by board position — dark blue
-(`#000087`) and steel (`#005f87`) — which gives the field a checkerboard and
-keeps each cell visible. The hash is a muted grey (`#bcbcbc`).
+background alternates between two greens by board position — dark green
+(`#005f00`) and green (`#008700`) — which gives the field a checkerboard and
+keeps each cell visible. Green avoids the blue used to highlight the cursor on
+a revealed cell. The hash is a light grey (`#dadada`).
 
 A flag is a single `!`, the same glyph as in a compact cell, on a tile that
 alternates between dark amber (`#875f00`) and cone orange (`#d75f00`). The bang

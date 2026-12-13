@@ -34,7 +34,7 @@ public sealed class RunOptions
                moving the mouse moves the cursor
         Cells  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines (blank = zero)
                At 3x3 or larger a covered cell is a hash on an alternating
-               blue tile and a flag is a ! on an alternating orange tile.
+               green tile and a flag is a ! on an alternating orange tile.
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>

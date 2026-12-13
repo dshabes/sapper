@@ -24,8 +24,9 @@ namespace Minesweeper.Presentation;
 /// centred in the block, and each state gets its own background colour, so a
 /// covered tile, a flag, an intact mine and the exploded mine stay distinct
 /// even when they sit next to each other. Covered cells alternate between two
-/// dark blues by board position: a single centred hash has no edge glyph to
+/// greens by board position: a single centred hash has no edge glyph to
 /// separate neighbours, so the shade change is what keeps each tile visible.
+/// Green keeps the field clear of the blue the cursor uses on revealed cells.
 /// Flags use a centred `!` on an orange checkerboard: the glyph alone separates
 /// them from covered cells, and the two shades keep a lump of flags readable.
 /// </summary>
@@ -54,7 +55,7 @@ public sealed class BoardRenderer
     ///
     /// A dot is a blank. One glyph cannot touch an edge, so no two tiles share
     /// a glyph even though the field has no separator columns. The cell
-    /// background carries the state, and it alternates between two blues by
+    /// background carries the state, and it alternates between two greens by
     /// board position so neighbouring covered cells stay distinguishable.
     /// </summary>
     private static readonly string[] CoveredArt = { "...", ".#.", "..." };
@@ -62,15 +63,14 @@ public sealed class BoardRenderer
     /// <summary>
     /// Two shades of the covered tile. Alternating them by board position
     /// gives the field a checkerboard, which is what keeps single-hash cells
-    /// from merging into one flat block. The dark blue is deliberately lifted
-    /// above the terminal background so covered cells do not vanish next to
-    /// revealed space.
+    /// from merging into one flat block. Green is used instead of blue so the
+    /// field cannot be confused with the cursor highlight, which is blue.
     /// </summary>
-    private const string CoveredShadeEven = "48;5;18";   // #000087 dark blue
-    private const string CoveredShadeOdd = "48;5;24";    // #005f87 steel
+    private const string CoveredShadeEven = "48;5;22";   // #005f00 dark green
+    private const string CoveredShadeOdd = "48;5;28";    // #008700 green
 
-    /// <summary>Hash colour for the covered tile: light grey, muted.</summary>
-    private const string CoveredForeground = "38;5;250"; // #bcbcbc
+    /// <summary>Hash colour for the covered tile: light grey.</summary>
+    private const string CoveredForeground = "38;5;253"; // #dadada
 
     /// <summary>
     /// Two shades of the flagged tile, both orange. Flags are marks the player
@@ -388,7 +388,7 @@ public sealed class BoardRenderer
 
     /// <summary>
     /// Legend rows for the art tiles. The covered tile is painted the way the
-    /// board paints it, so the legend shows a real blue tile rather than the
+    /// board paints it, so the legend shows a real green tile rather than the
     /// bare ASCII art.
     /// </summary>
     private IReadOnlyList<string> ArtLegend()
