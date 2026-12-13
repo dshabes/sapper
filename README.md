@@ -98,8 +98,8 @@ reach an edge, so neighbouring covered cells never share a glyph even though
 the field has no separator columns. Because there is no edge glyph, the tile
 background alternates between two greens by board position — dark green
 (`#005f00`) and green (`#008700`) — which gives the field a checkerboard and
-keeps each cell visible. Green avoids the blue used to highlight the cursor on
-a revealed cell. The hash is a light grey (`#dadada`).
+keeps each cell visible. Green keeps the field distinct from the yellow cursor
+highlight and the orange flags. The hash is a light grey (`#dadada`).
 
 A flag is a single `!`, the same glyph as in a compact cell, on a tile that
 alternates between dark amber (`#875f00`) and cone orange (`#d75f00`). The bang
@@ -107,9 +107,9 @@ is a pale orange (`#ffd787`), and the two tile shades keep a lump of flags
 readable. Intact mines keep a dark olive background and the exploded mine
 bright red. Revealed cells keep the terminal background and their number, and
 the compact glyphs above are still used in smaller cells. The cursor highlights
-the whole cell: art states use reverse video, while revealed cells use a blue
-background so the highlight does not take on the digit's colour. In plain mode
-the cursor marks the cell's left edge with `>` instead.
+the whole cell: art states use reverse video, while revealed cells use a yellow
+background with a black digit, so the highlight does not take on the digit's
+colour. In plain mode the cursor marks the cell's left edge with `>` instead.
 
 ## Layout
 
@@ -149,7 +149,7 @@ source of truth for that geometry, shared by the renderer and mouse hit-testing.
 `--cell WxH` sets the cell block size in terminal characters (width 2-9, height
 1-9). `--cell 3x3` is the sparse experiment: the state glyph sits in the centre
 of a 3x3 block, the rest is blank, and the cursor highlights the whole block:
-reverse video for covered and art states, a blue background for revealed cells.
+reverse video for covered and art states, a yellow background for revealed cells.
 States with larger art use it in blocks of at least 3x3: covered cells, flags,
 intact mines and the exploded mine, each with its own background colour. The
 legend switches to the same four tiles, with their names underneath; its

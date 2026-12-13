@@ -26,7 +26,8 @@ namespace Minesweeper.Presentation;
 /// even when they sit next to each other. Covered cells alternate between two
 /// greens by board position: a single centred hash has no edge glyph to
 /// separate neighbours, so the shade change is what keeps each tile visible.
-/// Green keeps the field clear of the blue the cursor uses on revealed cells.
+/// Green keeps the field clear of the yellow cursor highlight and the orange
+/// flags.
 /// Flags use a centred `!` on an orange checkerboard: the glyph alone separates
 /// them from covered cells, and the two shades keep a lump of flags readable.
 /// </summary>
@@ -63,8 +64,8 @@ public sealed class BoardRenderer
     /// <summary>
     /// Two shades of the covered tile. Alternating them by board position
     /// gives the field a checkerboard, which is what keeps single-hash cells
-    /// from merging into one flat block. Green is used instead of blue so the
-    /// field cannot be confused with the cursor highlight, which is blue.
+    /// from merging into one flat block. Green stays clear of the yellow cursor
+    /// highlight and the orange flags.
     /// </summary>
     private const string CoveredShadeEven = "48;5;22";   // #005f00 dark green
     private const string CoveredShadeOdd = "48;5;28";    // #008700 green
@@ -715,12 +716,13 @@ public sealed class BoardRenderer
 
     private static string Style(CellState state, int adjacentMines, bool isCursor)
     {
-        // A revealed cell is highlighted with a blue background rather than
-        // reverse video: reversing would make the background take on the
-        // digit's colour, which changes from cell to cell.
+        // A revealed cell is highlighted with a solid yellow background rather
+        // than reverse video: reversing would make the background take on the
+        // digit's colour, which changes from cell to cell. The digit is forced
+        // to black so it reads on the bright highlight.
         if (isCursor && state == CellState.Revealed)
         {
-            return "97;44";
+            return "38;5;16;48;5;220";
         }
 
         var codes = new List<string>(3);
