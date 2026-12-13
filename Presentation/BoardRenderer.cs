@@ -26,34 +26,24 @@ namespace Minesweeper.Presentation;
 /// even when they sit next to each other. Covered cells alternate between two
 /// dark blues by board position: a single centred hash has no edge glyph to
 /// separate neighbours, so the shade change is what keeps each tile visible.
-/// Flags use the same trick in reds, and fall back to the compact `!` glyph
-/// when colour is off so they cannot be confused with covered cells.
+/// Flags use a centred `!` on an orange checkerboard: the glyph alone separates
+/// them from covered cells, and the two shades keep a lump of flags readable.
 /// </summary>
 public sealed class BoardRenderer
 {
     private const string Reset = "\x1b[0m";
 
     /// <summary>
-    /// Flag art for cells of at least 3x3: the same single hash a covered cell
-    /// uses, recoloured red. The cell background alternates between two reds,
-    /// which keeps a lump of flagged cells readable.
-    ///
-    ///   ...
-    ///   .#.
-    ///   ...
-    /// </summary>
-    private static readonly string[] FlagArt = { "...", ".#.", "..." };
-
-    /// <summary>
-    /// Flag art without colour. The block stays a single centred glyph, but it
-    /// is the compact flag glyph rather than a hash, because colour is the only
-    /// thing that tells a red hash from a covered one.
+    /// Flag art for cells of at least 3x3: a single centred bang, the same
+    /// silhouette as the compact glyph. The cell background is what carries the
+    /// state, alternating between two oranges so a lump of flagged cells keeps
+    /// visible edges.
     ///
     ///   ...
     ///   .!.
     ///   ...
     /// </summary>
-    private static readonly string[] FlagPlainArt = { "...", ".!.", "..." };
+    private static readonly string[] FlagArt = { "...", ".!.", "..." };
 
     /// <summary>
     /// Covered-cell art: a single hash centred in the block.
@@ -72,24 +62,26 @@ public sealed class BoardRenderer
     /// <summary>
     /// Two shades of the covered tile. Alternating them by board position
     /// gives the field a checkerboard, which is what keeps single-hash cells
-    /// from merging into one flat block.
+    /// from merging into one flat block. The dark blue is deliberately lifted
+    /// above the terminal background so covered cells do not vanish next to
+    /// revealed space.
     /// </summary>
-    private const string CoveredShadeEven = "48;5;17";   // #00005f navy
+    private const string CoveredShadeEven = "48;5;18";   // #000087 dark blue
     private const string CoveredShadeOdd = "48;5;24";    // #005f87 steel
 
     /// <summary>Hash colour for the covered tile: light grey, muted.</summary>
     private const string CoveredForeground = "38;5;250"; // #bcbcbc
 
     /// <summary>
-    /// Two shades of the flagged tile. Flags are marks the player places, so
-    /// they are often adjacent; alternating the reds keeps a run of them from
-    /// reading as one solid block.
+    /// Two shades of the flagged tile, both orange. Flags are marks the player
+    /// places, so they are often adjacent; alternating the shades keeps a run of
+    /// them from reading as one solid block.
     /// </summary>
-    private const string FlagShadeEven = "48;5;52";     // #5f0000 dark maroon
-    private const string FlagShadeOdd = "48;5;124";     // #af0000 dark red
+    private const string FlagShadeEven = "48;5;94";     // #875f00 dark amber
+    private const string FlagShadeOdd = "48;5;166";     // #d75f00 cone orange
 
-    /// <summary>Hash colour for the flagged tile: salmon red.</summary>
-    private const string FlagForeground = "38;5;210";   // #ff8787
+    /// <summary>Bang colour for the flagged tile: pale orange.</summary>
+    private const string FlagForeground = "38;5;222";   // #ffd787
 
     /// <summary>
     /// Revealed-mine art: a round body with four spikes.
@@ -550,12 +542,10 @@ public sealed class BoardRenderer
     /// Art for states that fill a whole block, or null when the state only
     /// needs the single-glyph rendering used by the default 2x1 cell.
     /// </summary>
-    private string[]? Art(CellState state) => state switch
+    private static string[]? Art(CellState state) => state switch
     {
         CellState.Covered => CoveredArt,
-        // Without colour the red hash would look exactly like a covered cell,
-        // so plain mode shows the compact flag glyph instead.
-        CellState.Flagged => _color ? FlagArt : FlagPlainArt,
+        CellState.Flagged => FlagArt,
         CellState.Mine => MineArt,
         CellState.BlownMine => BlownMineArt,
         _ => null,

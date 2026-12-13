@@ -89,27 +89,26 @@ and each state has its own background colour:
 ```
 covered   flag    mine    blown
  ...      ...     .*.     .*.
- .#.      .#.     *@*     *X*
+ .#.      .!.     *@*     *X*
  ...      ...     .*.     .*.
 ```
 
 A covered cell is a single hash in the middle of the tile: one glyph cannot
 reach an edge, so neighbouring covered cells never share a glyph even though
 the field has no separator columns. Because there is no edge glyph, the tile
-background alternates between two dark blues by board position — navy
-(`#00005f`) and steel (`#005f87`) — which gives the field a checkerboard and
+background alternates between two blues by board position — dark blue
+(`#000087`) and steel (`#005f87`) — which gives the field a checkerboard and
 keeps each cell visible. The hash is a muted grey (`#bcbcbc`).
 
-Flags use the same single hash, in salmon red (`#ff8787`), on a tile that
-alternates between dark maroon (`#5f0000`) and dark red (`#af0000`), so a lump
-of flagged cells still reads as separate cells. Intact mines keep a dark olive
-background and the exploded mine bright red. Revealed cells keep the terminal
-background and their number, and the compact glyphs above are still used in
-smaller cells. The cursor highlights the whole cell: art states use reverse
-video, while revealed cells use a blue background so the highlight does not
-take on the digit's colour. In plain mode the cursor marks the cell's left edge
-with `>` instead, and a flag's centred hash becomes `!`, because a red hash
-would be indistinguishable from a covered hash without colour.
+A flag is a single `!`, the same glyph as in a compact cell, on a tile that
+alternates between dark amber (`#875f00`) and cone orange (`#d75f00`). The bang
+is a pale orange (`#ffd787`), and the two tile shades keep a lump of flags
+readable. Intact mines keep a dark olive background and the exploded mine
+bright red. Revealed cells keep the terminal background and their number, and
+the compact glyphs above are still used in smaller cells. The cursor highlights
+the whole cell: art states use reverse video, while revealed cells use a blue
+background so the highlight does not take on the digit's colour. In plain mode
+the cursor marks the cell's left edge with `>` instead.
 
 ## Layout
 
