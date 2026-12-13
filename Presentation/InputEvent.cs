@@ -38,6 +38,6 @@ public enum PointerAction
     /// <summary>Right button pressed.</summary>
     Flag,
 
-    /// <summary>Middle button pressed: chord on the cell.</summary>
+    /// <summary>Middle button pressed: open around the cell.</summary>
     Chord,
 }

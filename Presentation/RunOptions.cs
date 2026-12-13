@@ -28,13 +28,15 @@ public sealed class RunOptions
         The field sits on the left with the messages to its right; narrow
         terminals fall back to messages above and below the field.
 
-        Keys   arrows or hjkl move, Enter/Space reveal, F flag, C chord,
+        Keys   arrows or hjkl move, Enter/Space reveal, F flag, C open around,
                R restart, Q/Esc quit
-        Mouse  left click reveals, right click flags, middle click chords,
+               Open around reveals the covered neighbours of a number when the
+               adjacent flags match that number.
+        Mouse  left click reveals, right click flags, middle click opens around,
                moving the mouse moves the cursor
         Cells  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines (blank = zero)
-               At 3x3 or larger a covered cell is a hash on an alternating
-               green tile and a flag is a ! on an alternating orange tile.
+               At 3x3 or larger covered cells are hashes on alternating green
+               tiles and flags are ! on alternating orange tiles.
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>

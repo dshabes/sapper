@@ -61,11 +61,11 @@ flags. Mines must satisfy `0 <= mines < width * height`.
 | Arrow keys or `hjkl` | move the cursor |
 | `Enter` / `Space` | reveal the cell under the cursor |
 | `F` | flag / unflag the cell under the cursor |
-| `C` | chord on the revealed number under the cursor |
+| `C` | open around the revealed number under the cursor (chording) |
 | `R` | restart with the same setup |
 | Left click | reveal that cell |
 | Right click | flag / unflag that cell |
-| Middle click | chord on that cell |
+| Middle click | open around that cell |
 | Mouse move | move the cursor |
 | `Q` / `Esc` / `Ctrl+C` | quit and restore the terminal |
 
@@ -124,7 +124,7 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |# # # # # # # # # |
   |# # # # # # # # # |
   |# # # # # # # # # |
-  +------------------+  Arrows move   Enter reveal   F flag   C chord   R restart   Q quit
+  +------------------+  Arrows move   Enter reveal   F flag   C open around   R restart   Q quit
 ```
 
 The title, cursor position, mine count, flag count, legend and footer sit in a
@@ -135,8 +135,8 @@ layout with the title above and the messages below the field.
 
 The status line shows the cursor, configured mine count and flags in use. After
 a win or a loss the footer becomes a banner and the board stops accepting
-reveals, flags and chords. `R` starts a fresh round with the same width, height
-and mine count at any time; with `--seed` the same seed is re-applied, so
+reveals, flags and opening around. `R` starts a fresh round with the same width,
+height and mine count at any time; with `--seed` the same seed is re-applied, so
 restarting and revealing the same first cell reproduces the layout.
 
 By default each cell is two terminal columns wide and one row tall. The frame
@@ -193,10 +193,10 @@ renderer read the game directly with no copied state to keep in sync.
   flagged cells.
 - Flags are unlimited and counted. Revealing a flagged or already-revealed cell,
   and any reveal/flag after the game ends, does nothing.
-- **Chording** on a revealed number opens all covered, unflagged neighbours
-  when the adjacent flag count matches the number. If a flag is wrong, chording
-  can uncover a mine and lose. Chording on a covered cell, a zero-adjacent cell,
-  or with the wrong flag count does nothing.
+- **Opening around** (usually called chording) on a revealed number opens all
+  covered, unflagged neighbours when the adjacent flag count matches the number.
+  If a flag is wrong, opening around can uncover a mine and lose. It does nothing
+  on a covered cell, a zero-adjacent cell, or with the wrong flag count.
 - Hitting a mine loses and turns every mine face up: `X` on the one that
   exploded, `*` on the rest. Revealing every non-mine cell wins.
 - Placement uses the game's `Random`. With `--seed N` the layout is reproducible
