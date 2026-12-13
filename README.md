@@ -88,9 +88,9 @@ and each state has its own background colour:
 
 ```
 covered   flag    mine    blown
- ...      |##     .*.     .*.
- .#.      |#.     *@*     *X*
- ...      |..     .*.     .*.
+ ...      ...     .*.     .*.
+ .#.      .#.     *@*     *X*
+ ...      ...     .*.     .*.
 ```
 
 A covered cell is a single hash in the middle of the tile: one glyph cannot
@@ -98,14 +98,19 @@ reach an edge, so neighbouring covered cells never share a glyph even though
 the field has no separator columns. Because there is no edge glyph, the tile
 background alternates between two dark blues by board position — navy
 (`#00005f`) and steel (`#005f87`) — which gives the field a checkerboard and
-keeps each cell visible. The hash is a muted grey (`#bcbcbc`). Flags use a dark
-maroon background, intact mines a dark olive, and the exploded mine bright red.
-The flag's pole stays on the left edge so neighbouring flags do not merge into
-one solid band. Revealed cells keep the terminal background and their number,
-and the compact glyphs above are still used in smaller cells. The cursor
-highlights the whole cell: art states use reverse video, while revealed cells
-use a blue background so the highlight does not take on the digit's colour. In
-plain mode the cursor marks the cell's left edge with `>` instead.
+keeps each cell visible. The hash is a muted grey (`#bcbcbc`).
+
+Flags use the same single hash, in salmon red (`#ff8787`), on a tile that
+alternates between dark maroon (`#5f0000`) and dark red (`#af0000`), so a lump
+of flagged cells still reads as separate cells. Intact mines keep a dark olive
+background and the exploded mine bright red. Revealed cells keep the terminal
+background and their number, and the compact glyphs above are still used in
+smaller cells. The cursor highlights the whole cell: art states use reverse
+video, while revealed cells use a blue background so the highlight does not
+take on the digit's colour. In plain mode the cursor marks the cell's left edge
+with `>` instead, and a flag falls back to its pole-and-pennant silhouette
+(`|##` / `|#.` / `|..`) because a red hash would be indistinguishable from a
+covered hash without colour.
 
 ## Layout
 
@@ -149,7 +154,8 @@ reverse video for covered and art states, a blue background for revealed cells.
 States with larger art use it in blocks of at least 3x3: covered cells, flags,
 intact mines and the exploded mine, each with its own background colour. The
 legend switches to the same four tiles, with their names underneath; its
-covered tile is painted like a board tile instead of showing bare ASCII.
+covered and flagged tiles are painted like board tiles instead of showing bare
+ASCII.
 
 ```bash
 dotnet run -- --cell 3x3

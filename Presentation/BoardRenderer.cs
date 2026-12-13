@@ -26,22 +26,37 @@ namespace Minesweeper.Presentation;
 /// even when they sit next to each other. Covered cells alternate between two
 /// dark blues by board position: a single centred hash has no edge glyph to
 /// separate neighbours, so the shade change is what keeps each tile visible.
+/// Flags use the same trick in reds, and keep the pole-and-pennant silhouette
+/// when colour is off so they cannot be confused with covered cells.
 /// </summary>
 public sealed class BoardRenderer
 {
     private const string Reset = "\x1b[0m";
 
     /// <summary>
-    /// Flag art for cells of at least 3x3: a grey pole with a red pennant.
+    /// Flag art for cells of at least 3x3 in colour mode: a single hash, like a
+    /// covered cell, recoloured red so it cannot be mistaken for one. The cell
+    /// background alternates between two reds, which keeps a lump of flagged
+    /// cells readable.
+    ///
+    ///   ...
+    ///   .#.
+    ///   ...
+    /// </summary>
+    private static readonly string[] FlagArt = { "...", ".#.", "..." };
+
+    /// <summary>
+    /// Flag art used when colour is off: a grey pole with a red pennant.
     ///
     ///   |##
     ///   |#.
     ///   |..
     ///
-    /// A dot is a blank. Keeping the pole at the left edge stops adjacent
-    /// flags from merging into one solid band.
+    /// Without colour a red hash would be identical to a covered hash, so plain
+    /// mode keeps the old silhouette as the only way to tell the states apart.
+    /// A dot is a blank.
     /// </summary>
-    private static readonly string[] FlagArt = { "|##", "|#.", "|.." };
+    private static readonly string[] FlagPoleArt = { "|##", "|#.", "|.." };
 
     /// <summary>
     /// Covered-cell art: a single hash centred in the block.
@@ -67,6 +82,17 @@ public sealed class BoardRenderer
 
     /// <summary>Hash colour for the covered tile: light grey, muted.</summary>
     private const string CoveredForeground = "38;5;250"; // #bcbcbc
+
+    /// <summary>
+    /// Two shades of the flagged tile. Flags are marks the player places, so
+    /// they are often adjacent; alternating the reds keeps a run of them from
+    /// reading as one solid block.
+    /// </summary>
+    private const string FlagShadeEven = "48;5;52";     // #5f0000 dark maroon
+    private const string FlagShadeOdd = "48;5;124";     // #af0000 dark red
+
+    /// <summary>Hash colour for the flagged tile: salmon red.</summary>
+    private const string FlagForeground = "38;5;210";   // #ff8787
 
     /// <summary>
     /// Revealed-mine art: a round body with four spikes.
@@ -378,35 +404,48 @@ public sealed class BoardRenderer
     /// </summary>
     private IReadOnlyList<string> ArtLegend()
     {
+        string[] flags = Art(CellState.Flagged)!;
+
         return new[]
         {
-            LegendRow(CoveredLegendRow(0), FlagArt[0], MineArt[0], BlownMineArt[0]),
-            LegendRow(CoveredLegendRow(1), FlagArt[1], MineArt[1], BlownMineArt[1]),
-            LegendRow(CoveredLegendRow(2), FlagArt[2], MineArt[2], BlownMineArt[2]),
+            LegendRow(
+                LegendTileRow(CellState.Covered, CoveredArt, 0),
+                LegendTileRow(CellState.Flagged, flags, 0),
+                MineArt[0],
+                BlownMineArt[0]),
+            LegendRow(
+                LegendTileRow(CellState.Covered, CoveredArt, 1),
+                LegendTileRow(CellState.Flagged, flags, 1),
+                MineArt[1],
+                BlownMineArt[1]),
+            LegendRow(
+                LegendTileRow(CellState.Covered, CoveredArt, 2),
+                LegendTileRow(CellState.Flagged, flags, 2),
+                MineArt[2],
+                BlownMineArt[2]),
             LegendRow("covered", "flagged", "mine", "blown"),
             "  1-8 = adjacent mines",
         };
     }
 
     /// <summary>
-    /// One row of the covered legend tile. In colour mode a dot becomes a blank
-    /// on the tile background, exactly like a covered cell on the board.
+    /// One row of a painted legend tile. In colour mode a dot becomes a blank on
+    /// the tile background, exactly like a cell on the board.
     /// </summary>
-    private string CoveredLegendRow(int row)
+    private string LegendTileRow(CellState state, string[] art, int row)
     {
         if (!_color)
         {
-            return CoveredArt[row];
+            return art[row];
         }
 
-        string blank = ArtStyle(CellState.Covered, glyph: null, 0, 0)!;
-        string hash = ArtStyle(CellState.Covered, '#', 0, 0)!;
-        var line = new StringBuilder(CoveredArt[row].Length * 20);
+        string blank = ArtStyle(state, glyph: null, 0, 0)!;
+        var line = new StringBuilder(art[row].Length * 20);
 
-        foreach (char ch in CoveredArt[row])
+        foreach (char ch in art[row])
         {
             line.Append('\u001b').Append('[')
-                .Append(ch == '.' ? blank : hash)
+                .Append(ch == '.' ? blank : ArtStyle(state, ch, 0, 0))
                 .Append('m')
                 .Append(ch == '.' ? ' ' : ch);
         }
@@ -514,10 +553,12 @@ public sealed class BoardRenderer
     /// Art for states that fill a whole block, or null when the state only
     /// needs the single-glyph rendering used by the default 2x1 cell.
     /// </summary>
-    private static string[]? Art(CellState state) => state switch
+    private string[]? Art(CellState state) => state switch
     {
         CellState.Covered => CoveredArt,
-        CellState.Flagged => FlagArt,
+        // Without colour the red hash would look exactly like a covered cell,
+        // so plain mode keeps the pole-and-pennant silhouette.
+        CellState.Flagged => _color ? FlagArt : FlagPoleArt,
         CellState.Mine => MineArt,
         CellState.BlownMine => BlownMineArt,
         _ => null,
@@ -597,7 +638,7 @@ public sealed class BoardRenderer
         // Alternating the two shades by board position keeps each covered cell
         // visible as its own tile. Every other state uses one flat colour.
         CellState.Covered => (cellX + cellY) % 2 == 0 ? CoveredShadeEven : CoveredShadeOdd,
-        CellState.Flagged => "48;5;52",    // dark maroon
+        CellState.Flagged => (cellX + cellY) % 2 == 0 ? FlagShadeEven : FlagShadeOdd,
         CellState.Mine => "48;5;58",       // dark olive
         CellState.BlownMine => "41",       // bright red, like the explosion
         _ => null,
@@ -611,12 +652,7 @@ public sealed class BoardRenderer
     private static string ArtForeground(CellState state, char? glyph) => state switch
     {
         CellState.Covered => CoveredForeground,             // muted grey hash
-        CellState.Flagged => glyph switch
-        {
-            '|' => "37",                                  // grey pole
-            '#' => "91",                                  // red pennant
-            _ => "97",
-        },
+        CellState.Flagged => FlagForeground,                // pale red hash
         CellState.Mine => glyph switch
         {
             '*' => "93",                                  // yellow spikes
