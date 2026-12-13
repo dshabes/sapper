@@ -23,7 +23,9 @@ namespace Minesweeper.Presentation;
 /// States may also provide art for blocks of at least 3x3. The art is
 /// centred in the block, and each state gets its own background colour, so a
 /// covered tile, a flag, an intact mine and the exploded mine stay distinct
-/// even when they sit next to each other.
+/// even when they sit next to each other. Covered cells alternate between two
+/// dark blues by board position: a single centred hash has no edge glyph to
+/// separate neighbours, so the shade change is what keeps each tile visible.
 /// </summary>
 public sealed class BoardRenderer
 {
@@ -42,15 +44,29 @@ public sealed class BoardRenderer
     private static readonly string[] FlagArt = { "|##", "|#.", "|.." };
 
     /// <summary>
-    /// Covered-cell art: a 2x2 tile in the top-left of the block. Leaving the
-    /// right column and bottom row blank keeps the tile glyphs from merging
-    /// into one solid block even though the field has no separator columns.
+    /// Covered-cell art: a single hash centred in the block.
     ///
-    ///   ##.
-    ///   ##.
     ///   ...
+    ///   .#.
+    ///   ...
+    ///
+    /// A dot is a blank. One glyph cannot touch an edge, so no two tiles share
+    /// a glyph even though the field has no separator columns. The cell
+    /// background carries the state, and it alternates between two blues by
+    /// board position so neighbouring covered cells stay distinguishable.
     /// </summary>
-    private static readonly string[] CoveredArt = { "##.", "##.", "..." };
+    private static readonly string[] CoveredArt = { "...", ".#.", "..." };
+
+    /// <summary>
+    /// Two shades of the covered tile. Alternating them by board position
+    /// gives the field a checkerboard, which is what keeps single-hash cells
+    /// from merging into one flat block.
+    /// </summary>
+    private const string CoveredShadeEven = "48;5;17";   // #00005f navy
+    private const string CoveredShadeOdd = "48;5;24";    // #005f87 steel
+
+    /// <summary>Hash colour for the covered tile: light grey, muted.</summary>
+    private const string CoveredForeground = "38;5;250"; // #bcbcbc
 
     /// <summary>
     /// Revealed-mine art: a round body with four spikes.
@@ -121,6 +137,8 @@ public sealed class BoardRenderer
                         board.GetAdjacentMines(x, y),
                         isCursor: x == cursorX && y == cursorY,
                         subRow,
+                        x,
+                        y,
                         metrics));
                 }
 
@@ -353,33 +371,74 @@ public sealed class BoardRenderer
     private const string CompactLegend =
         "  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines";
 
-    private static readonly string[] ArtLegend =
+    /// <summary>
+    /// Legend rows for the art tiles. The covered tile is painted the way the
+    /// board paints it, so the legend shows a real blue tile rather than the
+    /// bare ASCII art.
+    /// </summary>
+    private IReadOnlyList<string> ArtLegend()
     {
-        LegendRow(CoveredArt[0], FlagArt[0], MineArt[0], BlownMineArt[0]),
-        LegendRow(CoveredArt[1], FlagArt[1], MineArt[1], BlownMineArt[1]),
-        LegendRow(CoveredArt[2], FlagArt[2], MineArt[2], BlownMineArt[2]),
-        LegendRow("covered", "flagged", "mine", "blown"),
-        "  1-8 = adjacent mines",
-    };
+        return new[]
+        {
+            LegendRow(CoveredLegendRow(0), FlagArt[0], MineArt[0], BlownMineArt[0]),
+            LegendRow(CoveredLegendRow(1), FlagArt[1], MineArt[1], BlownMineArt[1]),
+            LegendRow(CoveredLegendRow(2), FlagArt[2], MineArt[2], BlownMineArt[2]),
+            LegendRow("covered", "flagged", "mine", "blown"),
+            "  1-8 = adjacent mines",
+        };
+    }
+
+    /// <summary>
+    /// One row of the covered legend tile. In colour mode a dot becomes a blank
+    /// on the tile background, exactly like a covered cell on the board.
+    /// </summary>
+    private string CoveredLegendRow(int row)
+    {
+        if (!_color)
+        {
+            return CoveredArt[row];
+        }
+
+        string blank = ArtStyle(CellState.Covered, glyph: null, 0, 0)!;
+        string hash = ArtStyle(CellState.Covered, '#', 0, 0)!;
+        var line = new StringBuilder(CoveredArt[row].Length * 20);
+
+        foreach (char ch in CoveredArt[row])
+        {
+            line.Append('\u001b').Append('[')
+                .Append(ch == '.' ? blank : hash)
+                .Append('m')
+                .Append(ch == '.' ? ' ' : ch);
+        }
+
+        return line.Append(Reset).ToString();
+    }
 
     /// <summary>
     /// Lays out four legend entries so each tile sits directly above its name.
     /// The names are wider than the 3x3 tiles, so the columns are 8, 8 and 7
-    /// characters wide; the whole line is exactly 30 columns at most.
+    /// characters wide; the whole line is exactly 30 columns at most. Padding
+    /// ignores colour escapes so a painted tile lines up like a plain one.
     /// </summary>
     private static string LegendRow(string a, string b, string c, string d) =>
-        "  " + a.PadRight(8) + b.PadRight(8) + c.PadRight(7) + d;
+        "  " + PadVisible(a, 8) + PadVisible(b, 8) + PadVisible(c, 7) + d;
+
+    private static string PadVisible(string text, int width)
+    {
+        int visible = VisibleLength(text);
+        return visible >= width ? text : text + new string(' ', width - visible);
+    }
 
     /// <summary>
     /// Appends the legend. The compact one wraps in the side panel and is
     /// clipped in the fixed-width stacked layout; the art legend is already
     /// split into fixed rows and only needs clipping.
     /// </summary>
-    private static void AppendLegend(List<string> lines, BoardMetrics metrics, int width, bool wrap)
+    private void AppendLegend(List<string> lines, BoardMetrics metrics, int width, bool wrap)
     {
         if (UseArt(metrics))
         {
-            foreach (string line in ArtLegend)
+            foreach (string line in ArtLegend())
             {
                 lines.Add(Fit(line, width));
             }
@@ -403,11 +462,13 @@ public sealed class BoardRenderer
         int adjacentMines,
         bool isCursor,
         int subRow,
+        int cellX,
+        int cellY,
         BoardMetrics metrics)
     {
         if (Art(state) is { } art && UseArt(metrics))
         {
-            return RenderArtRow(state, art, subRow, isCursor, metrics);
+            return RenderArtRow(state, art, subRow, isCursor, cellX, cellY, metrics);
         }
 
         bool centerRow = subRow == metrics.CenterRow;
@@ -475,6 +536,8 @@ public sealed class BoardRenderer
         string[] art,
         int subRow,
         bool isCursor,
+        int cellX,
+        int cellY,
         BoardMetrics metrics)
     {
         int top = (metrics.CellHeight - art.Length) / 2;
@@ -486,7 +549,7 @@ public sealed class BoardRenderer
 
         // The state background fills the whole cell, including the blank dots
         // in the art, so the block reads as one coloured tile.
-        string? blankStyle = ArtStyle(state, glyph: null);
+        string? blankStyle = ArtStyle(state, glyph: null, cellX, cellY);
         if (blankStyle is not null)
         {
             Array.Fill(styles, blankStyle);
@@ -505,7 +568,7 @@ public sealed class BoardRenderer
                 }
 
                 chars[column] = line[i];
-                styles[column] = ArtStyle(state, line[i]);
+                styles[column] = ArtStyle(state, line[i], cellX, cellY);
             }
         }
 
@@ -529,9 +592,11 @@ public sealed class BoardRenderer
     /// Background colour that identifies the state. Revealed cells keep the
     /// terminal's own background.
     /// </summary>
-    private static string? ArtBackground(CellState state) => state switch
+    private static string? ArtBackground(CellState state, int cellX, int cellY) => state switch
     {
-        CellState.Covered => "48;5;236",   // very dark grey
+        // Alternating the two shades by board position keeps each covered cell
+        // visible as its own tile. Every other state uses one flat colour.
+        CellState.Covered => (cellX + cellY) % 2 == 0 ? CoveredShadeEven : CoveredShadeOdd,
         CellState.Flagged => "48;5;52",    // dark maroon
         CellState.Mine => "48;5;58",       // dark olive
         CellState.BlownMine => "41",       // bright red, like the explosion
@@ -545,7 +610,7 @@ public sealed class BoardRenderer
     /// </summary>
     private static string ArtForeground(CellState state, char? glyph) => state switch
     {
-        CellState.Covered => "37",                        // light grey tile
+        CellState.Covered => CoveredForeground,             // muted grey hash
         CellState.Flagged => glyph switch
         {
             '|' => "37",                                  // grey pole
@@ -562,9 +627,9 @@ public sealed class BoardRenderer
     };
 
     /// <summary>Complete SGR style for an art character or blank fill.</summary>
-    private static string? ArtStyle(CellState state, char? glyph)
+    private static string? ArtStyle(CellState state, char? glyph, int cellX, int cellY)
     {
-        string? background = ArtBackground(state);
+        string? background = ArtBackground(state, cellX, cellY);
         return background is null
             ? null
             : $"{ArtForeground(state, glyph)};{background}";
@@ -676,6 +741,84 @@ public sealed class BoardRenderer
         _ => "90",
     };
 
-    private static string Fit(string text, int columns) =>
-        columns <= 0 || text.Length <= columns ? text : text[..columns];
+    /// <summary>
+    /// Clips text to a number of visible columns. Colour escapes do not count
+    /// towards the width, and a clipped coloured run is closed with a reset so
+    /// the cut cannot leak colour into the rest of the line.
+    /// </summary>
+    private static string Fit(string text, int columns)
+    {
+        if (columns <= 0)
+        {
+            return string.Empty;
+        }
+
+        if (VisibleLength(text) <= columns)
+        {
+            return text;
+        }
+
+        var fitted = new StringBuilder(text.Length);
+        bool styled = false;
+        int visible = 0;
+
+        for (int i = 0; i < text.Length && visible < columns; i++)
+        {
+            if (TrySkipEscape(text, i, out int next))
+            {
+                fitted.Append(text, i, next - i);
+                styled = true;
+                i = next - 1;
+                continue;
+            }
+
+            fitted.Append(text[i]);
+            visible++;
+        }
+
+        return styled ? fitted.Append(Reset).ToString() : fitted.ToString();
+    }
+
+    /// <summary>
+    /// Visible columns in text that may contain SGR escapes.
+    /// </summary>
+    private static int VisibleLength(string text)
+    {
+        int visible = 0;
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (TrySkipEscape(text, i, out int next))
+            {
+                i = next - 1;
+                continue;
+            }
+
+            visible++;
+        }
+
+        return visible;
+    }
+
+    /// <summary>
+    /// Recognises one SGR escape and reports the index just past it.
+    /// </summary>
+    private static bool TrySkipEscape(string text, int start, out int next)
+    {
+        next = start;
+
+        if (text[start] != '\u001b' || start + 1 >= text.Length || text[start + 1] != '[')
+        {
+            return false;
+        }
+
+        int end = text.IndexOf('m', start + 2);
+        if (end < 0)
+        {
+            return false;
+        }
+
+        next = end + 1;
+        return true;
+    }
 }
