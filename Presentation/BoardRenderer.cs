@@ -67,18 +67,18 @@ public sealed class BoardRenderer
     /// from merging into one flat block. Green stays clear of the yellow cursor
     /// highlight and the orange flags.
     /// </summary>
-    private const string CoveredShadeEven = "48;5;22";   // #005f00 dark green
-    private const string CoveredShadeOdd = "48;5;28";    // #008700 green
+    private const string CoveredShadeEven = "48;5;28";   // #008700 green
+    private const string CoveredShadeOdd = "48;5;34";    // #00af00 bright green
 
-    /// <summary>Hash colour for the covered tile: light grey.</summary>
-    private const string CoveredForeground = "38;5;253"; // #dadada
+    /// <summary>Hash colour for the covered tile: white.</summary>
+    private const string CoveredForeground = "38;5;231"; // #ffffff
 
     /// <summary>
     /// Two shades of the flagged tile, both orange. Flags are marks the player
     /// places, so they are often adjacent; alternating the shades keeps a run of
     /// them from reading as one solid block.
     /// </summary>
-    private const string FlagShadeEven = "48;5;94";     // #875f00 dark amber
+    private const string FlagShadeEven = "48;5;130";    // #af5f00 orange brown
     private const string FlagShadeOdd = "48;5;166";     // #d75f00 cone orange
 
     /// <summary>Bang colour for the flagged tile: pale orange.</summary>

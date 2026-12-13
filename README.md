@@ -99,13 +99,13 @@ covered   flag    mine    blown
 A covered cell is a single hash in the middle of the tile: one glyph cannot
 reach an edge, so neighbouring covered cells never share a glyph even though
 the field has no separator columns. Because there is no edge glyph, the tile
-background alternates between two greens by board position — dark green
-(`#005f00`) and green (`#008700`) — which gives the field a checkerboard and
-keeps each cell visible. Green keeps the field distinct from the yellow cursor
-highlight and the orange flags. The hash is a light grey (`#dadada`).
+background alternates between two greens by board position — green (`#008700`)
+and bright green (`#00af00`) — which gives the field a checkerboard and keeps
+each cell visible. Green keeps the field distinct from the yellow cursor
+highlight and the orange flags. The hash is white (`#ffffff`).
 
 A flag is a single `!`, the same glyph as in a compact cell, on a tile that
-alternates between dark amber (`#875f00`) and cone orange (`#d75f00`). The bang
+alternates between orange brown (`#af5f00`) and cone orange (`#d75f00`). The bang
 is a pale orange (`#ffd787`), and the two tile shades keep a lump of flags
 readable. Intact mines keep a dark olive background and the exploded mine
 bright red. Revealed cells keep the terminal background and their number, and
