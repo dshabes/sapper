@@ -308,7 +308,7 @@ public sealed class BoardRenderer
     /// <summary>
     /// Word wrap for the plain-text panel messages. Phrases separated by
     /// three spaces (legend entries, footer actions) are kept together, so
-    /// "X exploded" does not split across lines when a message wraps.
+    /// "@ mine" does not split across lines when a message wraps.
     /// </summary>
     private static void AppendWrapped(List<string> lines, string text, int width)
     {
@@ -427,7 +427,7 @@ public sealed class BoardRenderer
     private const string HintStyle = "\x1b[90m";    // grey
 
     private const string CompactLegend =
-        "  # covered   ! flagged   X exploded   @ mine";
+        "  # covered   ! flagged   @ mine   X exploded";
 
     /// <summary>
     /// What the numbers mean, in words, on a single line under the state list.
@@ -598,12 +598,12 @@ public sealed class BoardRenderer
 
     /// <summary>
     /// Lays out four legend entries so each tile sits directly above its name.
-    /// The names are wider than the 3x3 tiles, so the columns are 10, 10 and 7
-    /// characters wide; the whole line is exactly 37 columns at most. Padding
-    /// ignores colour escapes so a painted tile lines up like a plain one.
+    /// The names are wider than the 3x3 tiles, so every column is 10 characters
+    /// wide; the whole line is exactly 40 columns at most. Padding ignores
+    /// colour escapes so a painted tile lines up like a plain one.
     /// </summary>
     private static string LegendRow(string a, string b, string c, string d) =>
-        "  " + PadVisible(a, 10) + PadVisible(b, 10) + PadVisible(c, 7) + d;
+        "  " + PadVisible(a, 10) + PadVisible(b, 10) + PadVisible(c, 10) + d;
 
     private static string PadVisible(string text, int width)
     {

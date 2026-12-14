@@ -45,7 +45,7 @@ public sealed class BoardMetrics
     public const int PanelGap = 2;
 
     /// <summary>Narrowest side panel that still fits the art legend and wrapped messages.</summary>
-    public const int MinimumPanelWidth = 37;
+    public const int MinimumPanelWidth = 40;
 
     // Stacked layout: blank, title, blank above the frame, then blank, status,
     // legend (state list, a blank line and a mine-count note that wraps on a
