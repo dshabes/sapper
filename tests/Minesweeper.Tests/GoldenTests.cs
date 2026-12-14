@@ -46,7 +46,7 @@ public sealed class GoldenTests
             "  |                * |    ###  ###  ###",
             "  | #  #  #  #  # *X*|",
             "  |                * |    ↑↓←→ move   Enter reveal   F flag   C open around",
-            "  +------------------+    R restart   Q quit",
+            "  +------------------+    R restart   Q/Esc quit",
         };
 
         Assert.Equal(expected, lines.Select(line => line.TrimEnd()));

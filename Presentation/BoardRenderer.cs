@@ -420,7 +420,7 @@ public sealed class BoardRenderer
     private static readonly (string Key, string Action)[] CommandHints =
     {
         ("R", "restart"),
-        ("Q", "quit"),
+        ("Q/Esc", "quit"),
     };
 
     private const string KeyStyle = "\x1b[1;97m";   // bold white

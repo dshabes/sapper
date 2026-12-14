@@ -138,7 +138,7 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                * |    ###  ###  ###
   | #  #  #  #  # *X*|
   |                * |    ↑↓←→ move   Enter reveal   F flag   C open around
-  +------------------+    R restart   Q quit
+  +------------------+    R restart   Q/Esc quit
 ```
 
 The title, cursor position, mine count, flag count, legend, timer and footer sit
