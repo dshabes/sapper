@@ -148,15 +148,20 @@ public sealed class BoardMetrics
     ///
     /// The side panel is preferred because it costs only two rows, and the
     /// stacked layout is the fallback for terminals too narrow for a panel.
+    /// Set <paramref name="stacked"/> to force the stacked layout even when a
+    /// panel would fit.
     /// </summary>
     public static BoardMetrics? Fit(
         BoardMetrics requested,
         int boardWidth,
         int boardHeight,
         int columns,
-        int rows) =>
-        FitSide(requested, boardWidth, boardHeight, columns, rows)
-        ?? FitStacked(requested, boardWidth, boardHeight, columns, rows);
+        int rows,
+        bool stacked = false) =>
+        stacked
+            ? FitStacked(requested, boardWidth, boardHeight, columns, rows)
+            : FitSide(requested, boardWidth, boardHeight, columns, rows)
+                ?? FitStacked(requested, boardWidth, boardHeight, columns, rows);
 
     private static BoardMetrics? FitSide(
         BoardMetrics requested,

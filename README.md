@@ -11,6 +11,7 @@ reveals, driven by an ASCII terminal UI with keyboard and mouse input.
 ```bash
 dotnet run                            # 9x9, 10 mines, 3x3 tiles
 dotnet run -- --compact               # original 2x1 single-line cells
+dotnet run -- --stacked               # messages above/below, even when a panel fits
 dotnet run -- --config expert         # named preset from minesweeper.json
 dotnet run -- --width 16 --height 12 --mines 20
 dotnet run -- --cell 5x3              # custom tile size
@@ -20,8 +21,9 @@ dotnet run -- --dump                  # print one frame and exit (no tty needed)
 ```
 
 Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--compact`,
-`--config NAME`, `--config-file PATH`, `--list-configs`, `--seed N`, `--demo`,
-`--no-color` (also honours `NO_COLOR`), `--dump`, `-h/--help`.
+`--stacked`, `--config NAME`, `--config-file PATH`, `--list-configs`,
+`--seed N`, `--demo`, `--no-color` (also honours `NO_COLOR`), `--dump`,
+`-h/--help`.
 
 Explicit `--width` / `--height` / `--mines` override the named configuration,
 so `--config expert --width 10` gives a 10x16 board with 99 mines.
@@ -145,7 +147,8 @@ in a panel to the right of the field, so the field only needs its top and bottom
 border rows. The footer keeps the movement and action keys on one line and the
 restart/quit commands on a separate line, pushed down to the bottom border's
 row. On a terminal too narrow for the panel, the UI falls back to the older
-stacked layout with the title above and the messages below the field.
+stacked layout with the title above and the messages below the field. Pass
+`--stacked` to use that layout even when a side panel would fit.
 
 The status line shows the cursor, configured mine count and flags in use. After
 a win or a loss the footer becomes a bright banner (`YOU WON! :-)` in black on
@@ -197,9 +200,10 @@ footer are longer than their compact versions.
 
 The UI fits the cells to the window, so a short terminal still gets a playable
 board instead of a blank "Terminal too small" screen. It prefers the side panel
-and falls back to the stacked layout when the window is too narrow. Within the
-chosen layout it picks the largest cell block no bigger than the request that
-fits: with the side panel a 3x3 beginner board is drawn with 3x2 cells at 24-28
+and falls back to the stacked layout when the window is too narrow; `--stacked`
+skips the panel and uses the stacked layout at any width. Within the chosen
+layout it picks the largest cell block no bigger than the request that fits:
+with the side panel a 3x3 beginner board is drawn with 3x2 cells at 24-28
 rows and the requested 3x3 from 29 rows. When the size is reduced the status
 line says so, for example `cells 3x2 (3x3 needs 29 rows)`. If even a 2x1 cell
 does not fit, the "Terminal too small" message is shown. `--dump` uses a 120x40

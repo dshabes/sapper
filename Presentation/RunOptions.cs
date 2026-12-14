@@ -13,6 +13,8 @@ public sealed class RunOptions
           --mines N        number of mines (default 10, or the preset's)
           --cell WxH       cell size in terminal characters (default 3x3, W 2-9 H 1-9)
           --compact        use the original 2x1 single-line cells (same as --cell 2x1)
+          --stacked        keep the messages above and below the field even when
+                           a side panel would fit
           --config NAME    use a named configuration from the config file
           --config-file P  read configurations from file P
           --list-configs   list the named configurations and exit
@@ -28,9 +30,10 @@ public sealed class RunOptions
         requested --cell size; the status line shows the size actually used.
         The last of --cell and --compact wins when both are given.
         The field sits on the left with the messages to its right; narrow
-        terminals fall back to messages above and below the field. The key hints
-        and the restart/quit commands share the bottom, on separate lines; a win
-        or loss replaces the hints with a bright result banner.
+        terminals fall back to messages above and below the field, and
+        --stacked forces that layout even when the side panel would fit. The key
+        hints and the restart/quit commands share the bottom, on separate lines;
+        a win or loss replaces the hints with a bright result banner.
 
         Keys   arrows or hjkl move, Enter/Space reveal, F flag, C open around,
                R restart, Q/Esc quit
@@ -77,6 +80,9 @@ public sealed class RunOptions
 
     public bool NoColor { get; private init; } = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
 
+    /// <summary>Force the stacked layout even when a side panel would fit.</summary>
+    public bool Stacked { get; private init; }
+
     public bool Dump { get; private init; }
 
     public bool ShowHelp { get; private init; }
@@ -94,6 +100,7 @@ public sealed class RunOptions
         int? seed = null;
         bool demo = false;
         bool noColor = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
+        bool stacked = false;
         bool dump = false;
         bool help = false;
 
@@ -132,6 +139,9 @@ public sealed class RunOptions
                 case "--demo":
                     demo = true;
                     break;
+                case "--stacked":
+                    stacked = true;
+                    break;
                 case "--no-color":
                     noColor = true;
                     break;
@@ -159,6 +169,7 @@ public sealed class RunOptions
             Seed = seed,
             Demo = demo,
             NoColor = noColor,
+            Stacked = stacked,
             Dump = dump,
             ShowHelp = help,
         };

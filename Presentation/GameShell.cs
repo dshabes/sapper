@@ -14,6 +14,7 @@ public sealed class GameShell
     private readonly Func<(IBoardView Board, IBoardHooks Hooks)> _createBoard;
     private readonly BoardRenderer _renderer;
     private readonly BoardMetrics _requestedMetrics;
+    private readonly bool _forceStacked;
     private IBoardView _board;
     private IBoardHooks _hooks;
     private TerminalInput? _input;
@@ -41,14 +42,19 @@ public sealed class GameShell
     /// game with the same setup.
     /// </param>
     /// <param name="metrics">The cell size requested on the command line.</param>
+    /// <param name="forceStacked">
+    /// Keep the messages above and below the field even when a side panel fits.
+    /// </param>
     public GameShell(
         Func<(IBoardView Board, IBoardHooks Hooks)> createBoard,
         BoardRenderer renderer,
-        BoardMetrics metrics)
+        BoardMetrics metrics,
+        bool forceStacked = false)
     {
         _createBoard = createBoard;
         _renderer = renderer;
         _requestedMetrics = metrics;
+        _forceStacked = forceStacked;
         _metrics = metrics;
         (_board, _hooks) = createBoard();
         CenterCursor();
@@ -257,7 +263,8 @@ public sealed class GameShell
     private void Refit((int Columns, int Rows) size)
     {
         _fitted = BoardMetrics.Fit(
-            _requestedMetrics, _board.Width, _board.Height, size.Columns, size.Rows);
+            _requestedMetrics, _board.Width, _board.Height, size.Columns, size.Rows,
+            stacked: _forceStacked);
 
         if (_fitted is { } fitted)
         {

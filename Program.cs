@@ -33,7 +33,9 @@ try
         // layout and any automatic cell-size reduction.
         var dumpRenderer = new BoardRenderer(color: false);
         BoardMetrics dumpMetrics =
-            BoardMetrics.Fit(metrics, board.Width, board.Height, columns: 120, rows: 40)
+            BoardMetrics.Fit(
+                metrics, board.Width, board.Height, columns: 120, rows: 40,
+                stacked: options.Stacked)
             ?? metrics;
         IReadOnlyList<string> lines = dumpRenderer.Render(
             board, board.Width / 2, board.Height / 2, columns: 120, dumpMetrics);
@@ -49,7 +51,7 @@ try
     }
 
     var renderer = new BoardRenderer(color: !options.NoColor);
-    new GameShell(CreateBoard, renderer, metrics).Run();
+    new GameShell(CreateBoard, renderer, metrics, options.Stacked).Run();
 
     (IBoardView Board, IBoardHooks Hooks) CreateBoard()
     {
