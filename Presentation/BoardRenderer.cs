@@ -17,8 +17,8 @@ namespace Minesweeper.Presentation;
 /// State glyphs are ASCII, and digits are reserved for uncovered cells:
 ///
 ///   #  covered (unknown)          !  flagged by the user
-///   X  the mine that exploded     @  other mines, shown after a loss
-///   1-8  mines in the neighbouring cells
+///   X  the mine that exploded     @  an intact mine, shown when the round ends
+///   1-8  count of mines in the 8 surrounding cells
 ///   (blank)  uncovered with zero neighbouring mines
 ///
 /// States may also provide art for blocks of at least 3x3. The art is
@@ -428,7 +428,17 @@ public sealed class BoardRenderer
     private const string HintStyle = "\x1b[90m";    // grey
 
     private const string CompactLegend =
-        "  # covered   ! flagged   X exploded   @ mine   1-8 = adjacent mines";
+        "  # covered   ! flagged   X exploded   @ mine";
+
+    /// <summary>
+    /// What the numbers mean, in words. Two lines so the explanation stays
+    /// readable in the narrow side panel instead of being clipped.
+    /// </summary>
+    private static readonly string[] MineCountNote =
+    {
+        "  Each number counts mines",
+        "  in the 8 surrounding cells",
+    };
 
     /// <summary>
     /// Appends the footer. While playing it shows the movement and action keys
@@ -517,9 +527,12 @@ public sealed class BoardRenderer
             return Fit("  " + message, width);
         }
 
+        // Explicit 256-colour codes keep the contrast predictable across
+        // terminal themes: black on a pure green bar for a win, white on red
+        // for a loss.
         string style = status == GameStatus.Won
-            ? "1;30;102"   // bold black on bright green
-            : "1;97;41";   // bold white on red
+            ? "1;38;5;16;48;5;46"   // bold black on #00ff00
+            : "1;97;41";            // bold white on red
 
         int inner = width - 2;
         string body = " " + message + " ";
@@ -560,7 +573,6 @@ public sealed class BoardRenderer
                 LegendTileRow(CellState.Mine, MineArt, 2),
                 LegendTileRow(CellState.BlownMine, BlownMineArt, 2)),
             LegendRow("covered", "flagged", "mine", "blown"),
-            "  1-8 = adjacent mines",
         };
     }
 
@@ -605,9 +617,10 @@ public sealed class BoardRenderer
     }
 
     /// <summary>
-    /// Appends the legend. The compact one wraps in the side panel and is
+    /// Appends the legend. The compact state line wraps in the side panel and is
     /// clipped in the fixed-width stacked layout; the art legend is already
-    /// split into fixed rows and only needs clipping.
+    /// split into fixed rows and only needs clipping. The mine-count note comes
+    /// last in both modes so the digits are explained in words.
     /// </summary>
     private void AppendLegend(List<string> lines, BoardMetrics metrics, int width, bool wrap)
     {
@@ -625,6 +638,11 @@ public sealed class BoardRenderer
         else
         {
             lines.Add(Fit(CompactLegend, width));
+        }
+
+        foreach (string line in MineCountNote)
+        {
+            lines.Add(Fit(line, width));
         }
     }
 

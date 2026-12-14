@@ -66,11 +66,15 @@ public sealed class Game : IBoardView
     {
         int index = Index(x, y);
 
-        // After a loss every mine is visible; the one that was stepped on is
-        // distinguished from the rest. Flags stay where the user put them.
-        if (Status == GameStatus.Lost && _mines[index])
+        // After the round ends every mine is visible. On a loss the one that
+        // was stepped on is distinguished from the rest; on a win all mines
+        // simply show their revealed art. Mines win over flags here, so the
+        // whole minefield is visible once the game is over.
+        if (Status is GameStatus.Won or GameStatus.Lost && _mines[index])
         {
-            return index == _exploded ? CellState.BlownMine : CellState.Mine;
+            return Status == GameStatus.Lost && index == _exploded
+                ? CellState.BlownMine
+                : CellState.Mine;
         }
 
         if (_flagged[index])

@@ -79,7 +79,7 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 | `#` | `Covered` | still unknown |
 | `!` | `Flagged` | user marked it as a suspected mine |
 | `X` | `BlownMine` | the mine that was uncovered and exploded |
-| `@` | `Mine` | another mine, shown after a loss |
+| `@` | `Mine` | an intact mine, shown after the round ends |
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
@@ -126,15 +126,15 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   | #  #  #  #  #    |    .#.     .!.     .@.    *X*
   |                  |    ...     ...     ...    .*.
   |                  |    covered flagged mine   blown
-  | #  #  3  #  #  # |    1-8 = adjacent mines
-  |                  |
-  |         >        |    TIME
-  | #  #  # >@  #  # |    ###  ###  ###
-  |         >        |    # #  # #  # #
+  | #  #  3  #  #  # |    Each number counts mines
+  |                  |    in the 8 surrounding cells
+  |         >        |
+  | #  #  # >@  #  # |    TIME
+  |         >        |    ###  ###  ###
   |                  |    # #  # #  # #
   | #  #  #  #  #  # |    # #  # #  # #
-  |                  |    ###  ###  ###
-  |                * |
+  |                  |    # #  # #  # #
+  |                * |    ###  ###  ###
   | #  #  #  #  # *X*|
   |                * |    ↑↓←→ move   Enter reveal   F flag   C open around
   +------------------+    R restart   Q quit
@@ -148,12 +148,13 @@ row. On a terminal too narrow for the panel, the UI falls back to the older
 stacked layout with the title above and the messages below the field.
 
 The status line shows the cursor, configured mine count and flags in use. After
-a win or a loss the footer becomes a bright banner (`YOU WON! :-)` on green,
-`KABOOM! :-(` on red) followed by the restart/quit line, and the board stops
-accepting reveals, flags and opening around. `R` starts a fresh round with the
-same width, height and mine count at any time; with `--seed` the same seed is
-re-applied, so restarting and revealing the same first cell reproduces the
-layout.
+a win or a loss the footer becomes a bright banner (`YOU WON! :-)` in black on
+bright green, `KABOOM! :-(` in white on red) followed by the restart/quit line,
+and the board stops accepting reveals, flags and opening around. A win turns
+every mine face up as an intact `@`; a loss turns them up too, with the exploded
+one marked by the spiked `X`. `R` starts a fresh round with the same width,
+height and mine count at any time; with `--seed` the same seed is re-applied, so
+restarting and revealing the same first cell reproduces the layout.
 
 Under the legend is the round timer, drawn in classic terminal green. It reads
 `000` until the first reveal starts it, advances once a second, and freezes on a
@@ -191,7 +192,7 @@ logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
 rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
 roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
-31x48 instead, because the five-line art legend, six-line timer and two-line
+31x49 instead, because the six-line art legend, six-line timer and two-line
 footer are longer than their compact versions.
 
 The UI fits the cells to the window, so a short terminal still gets a playable
@@ -225,7 +226,7 @@ renderer read the game directly with no copied state to keep in sync.
   on a covered cell, a zero-adjacent cell, or with the wrong flag count.
 - Hitting a mine loses and turns every mine face up: `X` on the one that
   exploded (with the four spikes), `@` on the rest. Revealing every non-mine
-  cell wins.
+  cell wins, and a win also turns every mine face up as an intact `@`.
 - Placement uses the game's `Random`. With `--seed N` the layout is reproducible
   as long as the same cell is revealed first; a different first click changes
   the excluded zone and therefore the layout.
