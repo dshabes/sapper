@@ -17,7 +17,7 @@ namespace Minesweeper.Presentation;
 /// State glyphs are ASCII, and digits are reserved for uncovered cells:
 ///
 ///   #  covered (unknown)          !  flagged by the user
-///   X  the mine that exploded     *  other mines, shown after a loss
+///   X  the mine that exploded     @  other mines, shown after a loss
 ///   1-8  mines in the neighbouring cells
 ///   (blank)  uncovered with zero neighbouring mines
 ///
@@ -104,18 +104,18 @@ public sealed class BoardRenderer
     private const string FlagForeground = "38;5;222";   // #ffd787
 
     /// <summary>
-    /// Revealed-mine art: a round body with four spikes.
+    /// Revealed-mine art: a round body with no spikes. Spikes are reserved for
+    /// the exploded mine, so the two tiles differ by shape as well as colour.
     ///
-    ///   .*.
-    ///   *@*
-    ///   .*.
+    ///   ...
+    ///   .@.
+    ///   ...
     /// </summary>
-    private static readonly string[] MineArt = { ".*.", "*@*", ".*." };
+    private static readonly string[] MineArt = { "...", ".@.", "..." };
 
     /// <summary>
-    /// Exploded-mine art: the same silhouette as an intact mine, with an X
-    /// body. The whole block gets a red background so the explosion stands
-    /// out from the other revealed mines.
+    /// Exploded-mine art: the intact body replaced by an X, with four spikes so
+    /// the explosion stands out. The whole block gets a red background.
     ///
     ///   .*.
     ///   *X*
@@ -428,7 +428,7 @@ public sealed class BoardRenderer
     private const string HintStyle = "\x1b[90m";    // grey
 
     private const string CompactLegend =
-        "  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines";
+        "  # covered   ! flagged   X exploded   @ mine   1-8 = adjacent mines";
 
     /// <summary>
     /// Appends the footer. While playing it shows the movement and action keys
@@ -534,9 +534,9 @@ public sealed class BoardRenderer
     }
 
     /// <summary>
-    /// Legend rows for the art tiles. The covered tile is painted the way the
-    /// board paints it, so the legend shows a real green tile rather than the
-    /// bare ASCII art.
+    /// Legend rows for the art tiles. Covered, flagged, intact-mine and
+    /// exploded-mine tiles are painted the way the board paints them, so the
+    /// legend shows real coloured tiles rather than bare ASCII art.
     /// </summary>
     private IReadOnlyList<string> ArtLegend()
     {
@@ -547,18 +547,18 @@ public sealed class BoardRenderer
             LegendRow(
                 LegendTileRow(CellState.Covered, CoveredArt, 0),
                 LegendTileRow(CellState.Flagged, flags, 0),
-                MineArt[0],
-                BlownMineArt[0]),
+                LegendTileRow(CellState.Mine, MineArt, 0),
+                LegendTileRow(CellState.BlownMine, BlownMineArt, 0)),
             LegendRow(
                 LegendTileRow(CellState.Covered, CoveredArt, 1),
                 LegendTileRow(CellState.Flagged, flags, 1),
-                MineArt[1],
-                BlownMineArt[1]),
+                LegendTileRow(CellState.Mine, MineArt, 1),
+                LegendTileRow(CellState.BlownMine, BlownMineArt, 1)),
             LegendRow(
                 LegendTileRow(CellState.Covered, CoveredArt, 2),
                 LegendTileRow(CellState.Flagged, flags, 2),
-                MineArt[2],
-                BlownMineArt[2]),
+                LegendTileRow(CellState.Mine, MineArt, 2),
+                LegendTileRow(CellState.BlownMine, BlownMineArt, 2)),
             LegendRow("covered", "flagged", "mine", "blown"),
             "  1-8 = adjacent mines",
         };
@@ -575,13 +575,13 @@ public sealed class BoardRenderer
             return art[row];
         }
 
-        string blank = ArtStyle(state, glyph: null, 0, 0)!;
+        string blank = ArtStyle(state, 0, 0)!;
         var line = new StringBuilder(art[row].Length * 20);
 
         foreach (char ch in art[row])
         {
             line.Append('\u001b').Append('[')
-                .Append(ch == '.' ? blank : ArtStyle(state, ch, 0, 0))
+                .Append(ch == '.' ? blank : ArtStyle(state, 0, 0))
                 .Append('m')
                 .Append(ch == '.' ? ' ' : ch);
         }
@@ -766,7 +766,7 @@ public sealed class BoardRenderer
 
         // The state background fills the whole cell, including the blank dots
         // in the art, so the block reads as one coloured tile.
-        string? blankStyle = ArtStyle(state, glyph: null, cellX, cellY);
+        string? blankStyle = ArtStyle(state, cellX, cellY);
         if (blankStyle is not null)
         {
             Array.Fill(styles, blankStyle);
@@ -785,7 +785,7 @@ public sealed class BoardRenderer
                 }
 
                 chars[column] = line[i];
-                styles[column] = ArtStyle(state, line[i], cellX, cellY);
+                styles[column] = ArtStyle(state, cellX, cellY);
             }
         }
 
@@ -821,30 +821,25 @@ public sealed class BoardRenderer
     };
 
     /// <summary>
-    /// Foreground colour for an art character, or for the blank fill of a cell
-    /// (glyph is null). The blank foreground matters when the cursor reverses
-    /// the block.
+    /// Foreground colour for an art character or for the blank fill of a cell.
+    /// The blank foreground matters when the cursor reverses the block.
     /// </summary>
-    private static string ArtForeground(CellState state, char? glyph) => state switch
+    private static string ArtForeground(CellState state) => state switch
     {
         CellState.Covered => CoveredForeground,             // muted grey hash
         CellState.Flagged => FlagForeground,                // pale red hash
-        CellState.Mine => glyph switch
-        {
-            '*' => "93",                                  // yellow spikes
-            _ => "97",                                    // white body
-        },
+        CellState.Mine => "97",                            // white body on olive
         CellState.BlownMine => "97",                      // white burst on red
         _ => "37",
     };
 
     /// <summary>Complete SGR style for an art character or blank fill.</summary>
-    private static string? ArtStyle(CellState state, char? glyph, int cellX, int cellY)
+    private static string? ArtStyle(CellState state, int cellX, int cellY)
     {
         string? background = ArtBackground(state, cellX, cellY);
         return background is null
             ? null
-            : $"{ArtForeground(state, glyph)};{background}";
+            : $"{ArtForeground(state)};{background}";
     }
 
     /// <summary>
@@ -888,7 +883,7 @@ public sealed class BoardRenderer
     {
         CellState.Covered => '#',
         CellState.Flagged => '!',
-        CellState.Mine => '*',
+        CellState.Mine => '@',
         CellState.BlownMine => 'X',
         CellState.Revealed => adjacentMines <= 0 ? ' ' : (char)('0' + Math.Min(adjacentMines, 9)),
         _ => '?',

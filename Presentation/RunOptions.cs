@@ -38,7 +38,7 @@ public sealed class RunOptions
                adjacent flags match that number.
         Mouse  left click reveals, right click flags, middle click opens around,
                moving the mouse moves the cursor
-        Cells  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines (blank = zero)
+        Cells  # covered   ! flagged   X exploded   @ mine   1-8 = adjacent mines (blank = zero)
                At 3x3 or larger covered cells are hashes on alternating green
                tiles and flags are ! on alternating orange tiles.
         Timer  under the legend; starts on the first reveal and stops on a win

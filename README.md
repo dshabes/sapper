@@ -79,7 +79,7 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 | `#` | `Covered` | still unknown |
 | `!` | `Flagged` | user marked it as a suspected mine |
 | `X` | `BlownMine` | the mine that was uncovered and exploded |
-| `*` | `Mine` | another mine, shown after a loss |
+| `@` | `Mine` | another mine, shown after a loss |
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |
 
@@ -89,9 +89,9 @@ background colour:
 
 ```
 covered   flag    mine    blown
- ...      ...     .*.     .*.
- .#.      .!.     *@*     *X*
- ...      ...     .*.     .*.
+ ...      ...     ...     .*.
+ .#.      .!.     .@.     *X*
+ ...      ...     ...     .*.
 ```
 
 `--compact` (or any `--cell` below 3x3) returns to the single-glyph table above.
@@ -107,10 +107,11 @@ highlight and the orange flags. The hash is white (`#ffffff`).
 A flag is a single `!`, the same glyph as in a compact cell, on a tile that
 alternates between orange brown (`#af5f00`) and cone orange (`#d75f00`). The bang
 is a pale orange (`#ffd787`), and the two tile shades keep a lump of flags
-readable. Intact mines keep a dark olive background and the exploded mine
-bright red. Revealed cells keep the terminal background and their number, and
-the compact glyphs above are still used with `--compact`. The cursor highlights
-the whole cell: art states use reverse video, while revealed cells use a yellow
+readable. An intact mine is a lone white `@` on a dark olive background; only
+the exploded mine keeps the four spikes, drawn around its `X` on bright red.
+Revealed cells keep the terminal background and their number, and the compact
+glyphs above are still used with `--compact`. The cursor highlights the whole
+cell: art states use reverse video, while revealed cells use a yellow
 background with a black digit, so the highlight does not take on the digit's
 colour. In plain mode the cursor marks the cell's left edge with `>` instead.
 
@@ -121,15 +122,15 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                  |
   | !  #  #  #  #  # |  (3,3)   mines 5   flags 1
   |                  |
-  |                  |    ...     ...     .*.    .*.
-  | #  #  #  #  #    |    .#.     .!.     *@*    *X*
-  |                  |    ...     ...     .*.    .*.
+  |                  |    ...     ...     ...    .*.
+  | #  #  #  #  #    |    .#.     .!.     .@.    *X*
+  |                  |    ...     ...     ...    .*.
   |                  |    covered flagged mine   blown
   | #  #  3  #  #  # |    1-8 = adjacent mines
   |                  |
-  |         >*       |    TIME
-  | #  #  # >@* #  # |    ###  ###  ###
-  |         >*       |    # #  # #  # #
+  |         >        |    TIME
+  | #  #  # >@  #  # |    ###  ###  ###
+  |         >        |    # #  # #  # #
   |                  |    # #  # #  # #
   | #  #  #  #  #  # |    # #  # #  # #
   |                  |    ###  ###  ###
@@ -223,7 +224,8 @@ renderer read the game directly with no copied state to keep in sync.
   If a flag is wrong, opening around can uncover a mine and lose. It does nothing
   on a covered cell, a zero-adjacent cell, or with the wrong flag count.
 - Hitting a mine loses and turns every mine face up: `X` on the one that
-  exploded, `*` on the rest. Revealing every non-mine cell wins.
+  exploded (with the four spikes), `@` on the rest. Revealing every non-mine
+  cell wins.
 - Placement uses the game's `Random`. With `--seed N` the layout is reproducible
   as long as the same cell is revealed first; a different first click changes
   the excluded zone and therefore the layout.
