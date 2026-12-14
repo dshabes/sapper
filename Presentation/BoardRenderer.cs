@@ -212,7 +212,6 @@ public sealed class BoardRenderer
         lines.Add(string.Empty);
         lines.Add(Fit(Status(board, cursorX, cursorY, note), columns));
         AppendLegend(lines, metrics, columns, wrap: false);
-        lines.Add(string.Empty);
         AppendTimer(lines, metrics, columns, elapsedSeconds);
         AppendFooter(lines, board, columns, wrap: false);
 
@@ -284,7 +283,6 @@ public sealed class BoardRenderer
         AppendWrapped(lines, Status(board, cursorX, cursorY, note), panelWidth);
         lines.Add(string.Empty);
         AppendLegend(lines, metrics, panelWidth, wrap: true);
-        lines.Add(string.Empty);
         AppendTimer(lines, metrics, panelWidth, elapsedSeconds);
         return lines;
     }
@@ -431,14 +429,10 @@ public sealed class BoardRenderer
         "  # covered   ! flagged   X exploded   @ mine";
 
     /// <summary>
-    /// What the numbers mean, in words. Two lines so the explanation stays
-    /// readable in the narrow side panel instead of being clipped.
+    /// What the numbers mean, in words, on a single line under the state list.
     /// </summary>
-    private static readonly string[] MineCountNote =
-    {
-        "  Each number counts mines",
-        "  in the 8 surrounding cells",
-    };
+    private const string MineCountNote =
+        "  Revealed number counts surrounding mines";
 
     /// <summary>
     /// Appends the footer. While playing it shows the movement and action keys
@@ -619,8 +613,8 @@ public sealed class BoardRenderer
     /// <summary>
     /// Appends the legend. The compact state line wraps in the side panel and is
     /// clipped in the fixed-width stacked layout; the art legend is already
-    /// split into fixed rows and only needs clipping. The mine-count note comes
-    /// last in both modes so the digits are explained in words.
+    /// split into fixed rows and only needs clipping. A blank line separates
+    /// the state list from the one-line explanation of the numbers.
     /// </summary>
     private void AppendLegend(List<string> lines, BoardMetrics metrics, int width, bool wrap)
     {
@@ -640,9 +634,28 @@ public sealed class BoardRenderer
             lines.Add(Fit(CompactLegend, width));
         }
 
-        foreach (string line in MineCountNote)
+        lines.Add(string.Empty);
+        AppendNote(lines, width);
+    }
+
+    /// <summary>
+    /// Adds the one-line explanation of the numbers, wrapped at the panel edge
+    /// with the same two-space indent as the rest of the legend.
+    /// </summary>
+    private static void AppendNote(List<string> lines, int width)
+    {
+        const int Indent = 2;
+        string text = MineCountNote.Trim();
+
+        if (width <= Indent)
         {
-            lines.Add(Fit(line, width));
+            lines.Add(Fit(text, width));
+            return;
+        }
+
+        foreach (string part in WrapLongItem(text, width - Indent))
+        {
+            lines.Add(Fit(new string(' ', Indent) + part, width));
         }
     }
 

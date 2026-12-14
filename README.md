@@ -126,15 +126,15 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   | #  #  #  #  #    |    .#.     .!.     .@.    *X*
   |                  |    ...     ...     ...    .*.
   |                  |    covered flagged mine   blown
-  | #  #  3  #  #  # |    Each number counts mines
-  |                  |    in the 8 surrounding cells
-  |         >        |
-  | #  #  # >@  #  # |    TIME
-  |         >        |    ###  ###  ###
+  | #  #  3  #  #  # |
+  |                  |    Revealed number counts surrounding mines
+  |         >        |    TIME
+  | #  #  # >@  #  # |    ###  ###  ###
+  |         >        |    # #  # #  # #
   |                  |    # #  # #  # #
   | #  #  #  #  #  # |    # #  # #  # #
-  |                  |    # #  # #  # #
-  |                * |    ###  ###  ###
+  |                  |    ###  ###  ###
+  |                * |
   | #  #  #  #  # *X*|
   |                * |    ↑↓←→ move   Enter reveal   F flag   C open around
   +------------------+    R restart   Q quit
@@ -192,7 +192,7 @@ logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
 rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
 roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
-31x49 instead, because the six-line art legend, six-line timer and two-line
+31x49 instead, because the taller art legend, six-line timer and two-line
 footer are longer than their compact versions.
 
 The UI fits the cells to the window, so a short terminal still gets a playable

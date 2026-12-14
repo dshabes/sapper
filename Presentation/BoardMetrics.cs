@@ -48,9 +48,9 @@ public sealed class BoardMetrics
     public const int MinimumPanelWidth = 30;
 
     // Stacked layout: blank, title, blank above the frame, then blank, status,
-    // legend (state list plus a two-line mine-count note), blank, timer and a
-    // two-line footer below it. The art legend adds three rows over the compact
-    // state line and the art timer adds five.
+    // legend (state list, a blank line and a mine-count note that wraps on a
+    // narrow terminal), timer and a two-line footer below it. The art legend
+    // adds three rows over the compact state line and the art timer adds five.
     public const int BaseStackedChromeRows = 12;
 
     /// <summary>Extra rows the art legend needs over the compact state line.</summary>
@@ -64,14 +64,15 @@ public sealed class BoardMetrics
     /// <summary>Top and bottom border rows of the field.</summary>
     public const int FrameBorderRows = 2;
 
-    // A side panel at the minimum width needs at most thirteen rows once the
-    // title, status, legend, timer and footer wrap. Shorter terminals get the
-    // stacked layout instead.
+    // A side panel at the minimum width needs thirteen rows once the title,
+    // status, legend, timer and wrapped footer are counted. Shorter terminals
+    // get the stacked layout instead.
     private const int MinimumSideRows = 13;
 
-    // With art tiles the panel carries a six-line legend and a six-line timer,
-    // so a short field needs more rows than MinimumSideRows to avoid spilling
-    // past the window. Below this the cells are capped below the art threshold.
+    // With art tiles the panel carries the taller art legend and a six-line
+    // timer, so a short field needs more rows than MinimumSideRows to avoid
+    // spilling past the window. Below this the cells are capped below the art
+    // threshold.
     private const int MinimumSideArtRows = 20;
 
     public BoardMetrics(int cellWidth, int cellHeight, BoardLayout layout = BoardLayout.Stacked)
