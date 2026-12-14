@@ -48,9 +48,9 @@ public sealed class BoardMetrics
     public const int MinimumPanelWidth = 30;
 
     // Stacked layout: blank, title, blank above the frame, then blank, status,
-    // legend, blank, timer and footer below it. The art legend adds four rows
-    // and the art timer five.
-    public const int BaseStackedChromeRows = 9;
+    // legend, blank, timer and a two-line footer below it. The art legend adds
+    // four rows and the art timer five.
+    public const int BaseStackedChromeRows = 10;
 
     /// <summary>Extra rows the five-line art legend needs over the compact one.</summary>
     private const int ArtLegendExtraRows = 4;

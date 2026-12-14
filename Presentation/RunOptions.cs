@@ -28,7 +28,9 @@ public sealed class RunOptions
         requested --cell size; the status line shows the size actually used.
         The last of --cell and --compact wins when both are given.
         The field sits on the left with the messages to its right; narrow
-        terminals fall back to messages above and below the field.
+        terminals fall back to messages above and below the field. The key hints
+        and the restart/quit commands share the bottom, on separate lines; a win
+        or loss replaces the hints with a bright result banner.
 
         Keys   arrows or hjkl move, Enter/Space reveal, F flag, C open around,
                R restart, Q/Esc quit

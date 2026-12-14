@@ -214,7 +214,7 @@ public sealed class BoardRenderer
         AppendLegend(lines, metrics, columns, wrap: false);
         lines.Add(string.Empty);
         AppendTimer(lines, metrics, columns, elapsedSeconds);
-        lines.Add(Fit(Footer(board), columns));
+        AppendFooter(lines, board, columns, wrap: false);
 
         return lines;
     }
@@ -239,7 +239,7 @@ public sealed class BoardRenderer
             board, cursorX, cursorY, note, metrics, panelWidth, elapsedSeconds);
 
         var bottom = new List<string>();
-        AppendWrapped(bottom, Footer(board), panelWidth);
+        AppendFooter(bottom, board, panelWidth, wrap: true);
 
         int bottomStart = Math.Max(top.Count, frame.Count - bottom.Count);
         int total = Math.Max(frame.Count, bottomStart + bottom.Count);
@@ -408,15 +408,130 @@ public sealed class BoardRenderer
         return note is null ? status : $"{status}   {note}";
     }
 
-    private static string Footer(IBoardView board) => board.Status switch
+    /// <summary>Key hints shown while the round is in play.</summary>
+    private static readonly (string Key, string Action)[] ControlHints =
     {
-        GameStatus.Won => "  You cleared the field!   R restart   Q quit",
-        GameStatus.Lost => "  Boom! You hit a mine.   R restart   Q quit",
-        _ => "  Arrows move   Enter reveal   F flag   C open around   R restart   Q quit",
+        ("↑↓←→", "move"),
+        ("Enter", "reveal"),
+        ("F", "flag"),
+        ("C", "open around"),
     };
+
+    /// <summary>Commands that stay available after the round ends.</summary>
+    private static readonly (string Key, string Action)[] CommandHints =
+    {
+        ("R", "restart"),
+        ("Q", "quit"),
+    };
+
+    private const string KeyStyle = "\x1b[1;97m";   // bold white
+    private const string HintStyle = "\x1b[90m";    // grey
 
     private const string CompactLegend =
         "  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines";
+
+    /// <summary>
+    /// Appends the footer. While playing it shows the movement and action keys
+    /// on one line and the restart/quit commands on a separate line; after a
+    /// win or a loss the keys are replaced by a bright result banner.
+    /// </summary>
+    private void AppendFooter(List<string> lines, IBoardView board, int width, bool wrap)
+    {
+        if (board.Status != GameStatus.Playing)
+        {
+            lines.Add(Banner(board.Status, width));
+            AppendHints(lines, CommandHints, width, wrap: false);
+            return;
+        }
+
+        AppendHints(lines, ControlHints, width, wrap);
+        AppendHints(lines, CommandHints, width, wrap);
+    }
+
+    /// <summary>
+    /// Lays out one group of key hints. Colour escapes do not count towards the
+    /// width, so a styled key wraps exactly like its plain text.
+    /// </summary>
+    private void AppendHints(
+        List<string> lines,
+        IReadOnlyList<(string Key, string Action)> hints,
+        int width,
+        bool wrap)
+    {
+        const int Indent = 2;
+        const int Gap = 3;
+
+        var line = new StringBuilder(Indent);
+        line.Append(' ', Indent);
+        int visible = Indent;
+
+        foreach ((string key, string action) in hints)
+        {
+            int itemVisible = key.Length + 1 + action.Length;
+            int gap = visible > Indent ? Gap : 0;
+
+            if (wrap && visible > Indent && visible + gap + itemVisible > width)
+            {
+                lines.Add(Fit(line.ToString(), width));
+                line.Clear().Append(' ', Indent);
+                visible = Indent;
+                gap = 0;
+            }
+
+            if (gap > 0)
+            {
+                line.Append(' ', gap);
+                visible += gap;
+            }
+
+            if (_color)
+            {
+                line.Append(KeyStyle).Append(key).Append(Reset)
+                    .Append(' ')
+                    .Append(HintStyle).Append(action).Append(Reset);
+            }
+            else
+            {
+                line.Append(key).Append(' ').Append(action);
+            }
+
+            visible += itemVisible;
+        }
+
+        lines.Add(Fit(line.ToString(), width));
+    }
+
+    /// <summary>
+    /// The result message that replaces the controls after a round. In colour
+    /// mode it fills the available width with a solid green or red bar so the
+    /// result reads at a glance; plain mode keeps the same text on one line.
+    /// </summary>
+    private string Banner(GameStatus status, int width)
+    {
+        string message = status == GameStatus.Won
+            ? "*** YOU WON! :-) ***"
+            : "*** KABOOM! :-( ***";
+
+        if (!_color || width <= 2)
+        {
+            return Fit("  " + message, width);
+        }
+
+        string style = status == GameStatus.Won
+            ? "1;30;102"   // bold black on bright green
+            : "1;97;41";   // bold white on red
+
+        int inner = width - 2;
+        string body = " " + message + " ";
+        if (body.Length > inner)
+        {
+            body = body[..inner];
+        }
+
+        int left = (inner - body.Length) / 2;
+        string padded = new string(' ', left) + body + new string(' ', inner - left - body.Length);
+        return $"\x1b[{style}m  {padded}{Reset}";
+    }
 
     /// <summary>
     /// Legend rows for the art tiles. The covered tile is painted the way the

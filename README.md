@@ -135,21 +135,24 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                  |    ###  ###  ###
   |                * |
   | #  #  #  #  # *X*|
-  |                * |
-  +------------------+  Arrows move   Enter reveal   F flag   C open around   R restart   Q quit
+  |                * |    ↑↓←→ move   Enter reveal   F flag   C open around
+  +------------------+    R restart   Q quit
 ```
 
 The title, cursor position, mine count, flag count, legend, timer and footer sit
 in a panel to the right of the field, so the field only needs its top and bottom
-border rows. The footer is pushed down to the bottom border's row. On a
-terminal too narrow for the panel, the UI falls back to the older stacked
-layout with the title above and the messages below the field.
+border rows. The footer keeps the movement and action keys on one line and the
+restart/quit commands on a separate line, pushed down to the bottom border's
+row. On a terminal too narrow for the panel, the UI falls back to the older
+stacked layout with the title above and the messages below the field.
 
 The status line shows the cursor, configured mine count and flags in use. After
-a win or a loss the footer becomes a banner and the board stops accepting
-reveals, flags and opening around. `R` starts a fresh round with the same width,
-height and mine count at any time; with `--seed` the same seed is re-applied, so
-restarting and revealing the same first cell reproduces the layout.
+a win or a loss the footer becomes a bright banner (`YOU WON! :-)` on green,
+`KABOOM! :-(` on red) followed by the restart/quit line, and the board stops
+accepting reveals, flags and opening around. `R` starts a fresh round with the
+same width, height and mine count at any time; with `--seed` the same seed is
+re-applied, so restarting and revealing the same first cell reproduces the
+layout.
 
 Under the legend is the round timer, drawn in classic terminal green. It reads
 `000` until the first reveal starts it, advances once a second, and freezes on a
@@ -187,8 +190,8 @@ logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
 rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
 roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
-31x47 instead, because the five-line art legend and six-line timer are longer
-than their compact versions.
+31x48 instead, because the five-line art legend, six-line timer and two-line
+footer are longer than their compact versions.
 
 The UI fits the cells to the window, so a short terminal still gets a playable
 board instead of a blank "Terminal too small" screen. It prefers the side panel
