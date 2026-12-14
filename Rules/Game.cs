@@ -1,9 +1,9 @@
-using Minesweeper.Model;
+using Sapper.Model;
 
-namespace Minesweeper.Rules;
+namespace Sapper.Rules;
 
 /// <summary>
-/// The Minesweeper rules: deferred mine placement with a safe first click,
+/// The Sapper rules: deferred mine placement with a safe first click,
 /// iterative flood-fill reveals, flags, and win/loss detection.
 ///
 /// It implements <see cref="IBoardView"/> directly, so the presentation renders

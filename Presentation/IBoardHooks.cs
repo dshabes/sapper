@@ -1,4 +1,4 @@
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>
 /// The seams where the game rules will plug in. The shell only reports what the

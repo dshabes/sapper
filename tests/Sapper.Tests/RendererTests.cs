@@ -1,8 +1,8 @@
-using Minesweeper.Model;
-using Minesweeper.Presentation;
+using Sapper.Model;
+using Sapper.Presentation;
 using Xunit;
 
-namespace Minesweeper.Tests;
+namespace Sapper.Tests;
 
 public sealed class RendererTests
 {

@@ -1,4 +1,4 @@
-namespace Minesweeper.Model;
+namespace Sapper.Model;
 
 /// <summary>High-level state of a game, as far as the presentation cares.</summary>
 public enum GameStatus

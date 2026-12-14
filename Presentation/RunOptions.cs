@@ -1,12 +1,12 @@
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>Command-line options for the presentation prototype.</summary>
 public sealed class RunOptions
 {
     public const string HelpText = """
-        CLI Minesweeper
+        CLI Sapper
 
-        Usage: minesweeper [options]
+        Usage: sapper [options]
 
           --width N        board width in cells (default 9, or the preset's)
           --height N       board height in cells (default 9, or the preset's)

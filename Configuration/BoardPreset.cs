@@ -1,4 +1,4 @@
-namespace Minesweeper.Configuration;
+namespace Sapper.Configuration;
 
 /// <summary>
 /// A named board setup: everything a new game needs, minus the rules that are

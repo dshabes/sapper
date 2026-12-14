@@ -1,8 +1,8 @@
-using Minesweeper.Model;
-using Minesweeper.Rules;
+using Sapper.Model;
+using Sapper.Rules;
 using Xunit;
 
-namespace Minesweeper.Tests;
+namespace Sapper.Tests;
 
 public sealed class GameTests
 {

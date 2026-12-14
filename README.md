@@ -1,7 +1,12 @@
-# CLI Minesweeper
+# CLI Sapper
 
-Terminal Minesweeper: a rules layer with deferred mine placement and flood-fill
+Terminal Sapper: a rules layer with deferred mine placement and flood-fill
 reveals, driven by an ASCII terminal UI with keyboard and mouse input.
+
+Sapper is inspired by Microsoft's Minesweeper, the classic game bundled with
+Windows. The idea of clearing a hidden minefield with number clues belongs to
+that game; this project is an independent terminal re-implementation and shares
+no code or assets with it.
 
 ## Requirements
 
@@ -12,7 +17,7 @@ reveals, driven by an ASCII terminal UI with keyboard and mouse input.
 dotnet run                            # 9x9, 10 mines, 3x3 tiles
 dotnet run -- --compact               # original 2x1 single-line cells
 dotnet run -- --stacked               # messages above/below, even when a panel fits
-dotnet run -- --config expert         # named preset from minesweeper.json
+dotnet run -- --config expert         # named preset from sapper.json
 dotnet run -- --width 16 --height 12 --mines 20
 dotnet run -- --cell 5x3              # custom tile size
 dotnet run -- --seed 42               # reproducible layouts for the same first click
@@ -29,7 +34,7 @@ so `--config expert --width 10` gives a 10x16 board with 99 mines.
 
 ## Configuration file
 
-`minesweeper.json` holds named board presets:
+`sapper.json` holds named board presets:
 
 ```json
 {
@@ -39,9 +44,9 @@ so `--config expert --width 10` gives a 10x16 board with 99 mines.
 }
 ```
 
-Lookup order for the default file: `./minesweeper.json`, then
-`$XDG_CONFIG_HOME/minesweeper/minesweeper.json` (or
-`~/.config/minesweeper/minesweeper.json`). Override with `--config-file PATH`.
+Lookup order for the default file: `./sapper.json`, then
+`$XDG_CONFIG_HOME/sapper/sapper.json` (or
+`~/.config/sapper/sapper.json`). Override with `--config-file PATH`.
 
 ```bash
 dotnet run -- --list-configs                 # names, sizes and mine counts
@@ -119,7 +124,7 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
 ## Layout
 
 ```
-  +------------------+  MINESWEEPER   6x6, 5 mines
+  +------------------+  SAPPER   6x6, 5 mines
   |                  |
   | !  #  #  #  #  # |  (3,3)   mines 5   flags 1
   |                  |
@@ -251,13 +256,13 @@ public interface IBoardHooks
 screen always reflects the model. `Presentation/GameHooks.cs` forwards the
 reveal and flag events to `Game`.
 
-The renderer is tested against hand-built boards (`tests/Minesweeper.Tests/Fixtures/Board.cs`),
+The renderer is tested against hand-built boards (`tests/Sapper.Tests/Fixtures/Board.cs`),
 so the screen can be checked in every state without playing a round.
 
 ## Tests
 
 ```bash
-cd tests/Minesweeper.Tests && dotnet test
+cd tests/Sapper.Tests && dotnet test
 ```
 
 The tests cover the renderer's layout rules (legend order and spacing, the
@@ -273,7 +278,7 @@ Model/GameStatus.cs           Playing/Won/Lost, as the presentation sees it
 Model/IBoardView.cs           read-only port the renderer and shell depend on
 Rules/Game.cs                 mine placement, reveals, flags, win/loss
 Configuration/BoardPreset.cs  named board setup and config errors
-Configuration/ConfigurationStore.cs  minesweeper.json loader
+Configuration/ConfigurationStore.cs  sapper.json loader
 Presentation/BoardRenderer.cs pure board + cursor -> text lines
 Presentation/BoardMetrics.cs  cell geometry, frame size and hit-testing
 Presentation/GameShell.cs     input loop, cursor movement, restart, hook dispatch, redraw
@@ -282,7 +287,7 @@ Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
 Presentation/IBoardHooks.cs   the rule seams
 Presentation/GameHooks.cs     adapter from shell hooks to Rules/Game
 Presentation/RunOptions.cs    command-line options
-minesweeper.json              named board presets
+sapper.json              named board presets
 ```
 
 ## Implementation notes

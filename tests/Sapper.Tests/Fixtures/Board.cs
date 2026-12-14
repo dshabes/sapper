@@ -1,4 +1,4 @@
-namespace Minesweeper.Model;
+namespace Sapper.Model;
 
 /// <summary>
 /// Hand-built field for renderer tests: states and numbers are set directly.

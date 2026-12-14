@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Minesweeper.Configuration;
+namespace Sapper.Configuration;
 
 /// <summary>
 /// Named board presets read from a small JSON file:
@@ -14,13 +14,13 @@ namespace Minesweeper.Configuration;
 /// }
 /// </code>
 ///
-/// Lookup order for the default file: <c>./minesweeper.json</c>, then
-/// <c>$XDG_CONFIG_HOME/minesweeper/minesweeper.json</c> (or
-/// <c>~/.config/minesweeper/minesweeper.json</c>).
+/// Lookup order for the default file: <c>./sapper.json</c>, then
+/// <c>$XDG_CONFIG_HOME/sapper/sapper.json</c> (or
+/// <c>~/.config/sapper/sapper.json</c>).
 /// </summary>
 public sealed class ConfigurationStore
 {
-    public const string FileName = "minesweeper.json";
+    public const string FileName = "sapper.json";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -55,7 +55,7 @@ public sealed class ConfigurationStore
             ? directory
             : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
 
-        return System.IO.Path.Combine(configHome, "minesweeper", FileName);
+        return System.IO.Path.Combine(configHome, "sapper", FileName);
     }
 
     public static ConfigurationStore Load(string path)

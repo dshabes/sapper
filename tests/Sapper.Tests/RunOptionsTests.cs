@@ -1,7 +1,7 @@
-using Minesweeper.Presentation;
+using Sapper.Presentation;
 using Xunit;
 
-namespace Minesweeper.Tests;
+namespace Sapper.Tests;
 
 public sealed class RunOptionsTests
 {

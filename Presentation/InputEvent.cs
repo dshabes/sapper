@@ -1,4 +1,4 @@
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>One thing the user asked for, already decoded from terminal bytes.</summary>
 public abstract record InputEvent;

@@ -1,7 +1,7 @@
 using System.Text;
-using Minesweeper.Model;
+using Sapper.Model;
 
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>
 /// Owns the interactive loop: reads events, moves the cursor, invokes the

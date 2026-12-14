@@ -1,4 +1,4 @@
-namespace Minesweeper.Model;
+namespace Sapper.Model;
 
 /// <summary>
 /// What the presentation needs to know about a cell. Anything beyond this

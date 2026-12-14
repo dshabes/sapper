@@ -1,8 +1,8 @@
-using Minesweeper.Model;
-using Minesweeper.Presentation;
+using Sapper.Model;
+using Sapper.Presentation;
 using Xunit;
 
-namespace Minesweeper.Tests;
+namespace Sapper.Tests;
 
 /// <summary>
 /// Pins the README layout sample. The board is hand-built so every state is
@@ -27,7 +27,7 @@ public sealed class GoldenTests
 
         string[] expected =
         {
-            "  +------------------+  MINESWEEPER   6x6, 5 mines",
+            "  +------------------+  SAPPER   6x6, 5 mines",
             "  |                  |",
             "  | !  #  #  #  #  # |  (3,3)   mines 5   flags 1",
             "  |                  |",

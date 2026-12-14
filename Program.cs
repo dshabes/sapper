@@ -1,7 +1,7 @@
-using Minesweeper.Configuration;
-using Minesweeper.Model;
-using Minesweeper.Presentation;
-using Minesweeper.Rules;
+using Sapper.Configuration;
+using Sapper.Model;
+using Sapper.Presentation;
+using Sapper.Rules;
 
 try
 {

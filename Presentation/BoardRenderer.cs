@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using Minesweeper.Model;
+using Sapper.Model;
 
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>
 /// Turns a board plus a cursor position into lines of text. Pure: no console
@@ -367,7 +367,7 @@ public sealed class BoardRenderer
     private static string PlainTitle(IBoardView board)
     {
         string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
-        return $"MINESWEEPER   {board.Width}x{board.Height}, {mines}";
+        return $"SAPPER   {board.Width}x{board.Height}, {mines}";
     }
 
     private string Title(IBoardView board, int columns)
@@ -388,7 +388,7 @@ public sealed class BoardRenderer
     {
         string mines = board.MineCount == 1 ? "1 mine" : $"{board.MineCount} mines";
         string setup = $"{board.Width}x{board.Height}, {mines}";
-        return $"\x1b[1;96mMINESWEEPER{Reset} \x1b[90m{setup}{Reset}";
+        return $"\x1b[1;96mSAPPER{Reset} \x1b[90m{setup}{Reset}";
     }
 
     private static string Border(int width, BoardMetrics metrics) =>

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>
 /// Puts the terminal into the mode the UI needs — no echo, no line buffering,

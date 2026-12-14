@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>
 /// Turns terminal bytes into <see cref="InputEvent"/>s.

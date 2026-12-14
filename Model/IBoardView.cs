@@ -1,4 +1,4 @@
-namespace Minesweeper.Model;
+namespace Sapper.Model;
 
 /// <summary>
 /// What the presentation needs to draw a board. This is the seam the rules

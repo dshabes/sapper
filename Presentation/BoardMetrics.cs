@@ -1,4 +1,4 @@
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>Where the title and status messages are drawn.</summary>
 public enum BoardLayout

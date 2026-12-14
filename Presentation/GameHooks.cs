@@ -1,6 +1,6 @@
-using Minesweeper.Rules;
+using Sapper.Rules;
 
-namespace Minesweeper.Presentation;
+namespace Sapper.Presentation;
 
 /// <summary>Routes the shell's user actions to the rules object.</summary>
 public sealed class GameHooks(Game game) : IBoardHooks
