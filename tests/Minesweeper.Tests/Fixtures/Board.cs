@@ -1,8 +1,7 @@
 namespace Minesweeper.Model;
 
 /// <summary>
-/// Plain state container for a rectangular field, used by the presentation
-/// when there is no rules object behind it (the <c>--demo</c> preview).
+/// Hand-built field for renderer tests: states and numbers are set directly.
 ///
 /// It deliberately contains no rules: nothing here decides what a reveal, a
 /// flag toggle or a game-over means, and it does not place mines. The real
@@ -42,10 +41,10 @@ public sealed class Board : IBoardView
     /// </summary>
     public int MineCount { get; }
 
-    /// <summary>The demo has no rules, so it never wins or loses.</summary>
+    /// <summary>The fixture has no rules, so it never wins or loses.</summary>
     public GameStatus Status => GameStatus.Playing;
 
-    /// <summary>The preview has no deferred start, so its clock runs on show.</summary>
+    /// <summary>The fixture has no deferred start, so its clock runs on show.</summary>
     public bool HasStarted => true;
 
     /// <summary>Counts flagged cells; there is no separate counter yet.</summary>

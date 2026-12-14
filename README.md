@@ -16,13 +16,12 @@ dotnet run -- --config expert         # named preset from minesweeper.json
 dotnet run -- --width 16 --height 12 --mines 20
 dotnet run -- --cell 5x3              # custom tile size
 dotnet run -- --seed 42               # reproducible layouts for the same first click
-dotnet run -- --demo                  # renderer preview with sample cells, no rules
 dotnet run -- --dump                  # print one frame and exit (no tty needed)
 ```
 
 Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--compact`,
 `--stacked`, `--config NAME`, `--config-file PATH`, `--list-configs`,
-`--seed N`, `--demo`, `--no-color` (also honours `NO_COLOR`), `--dump`,
+`--seed N`, `--no-color` (also honours `NO_COLOR`), `--dump`,
 `-h/--help`.
 
 Explicit `--width` / `--height` / `--mines` override the named configuration,
@@ -187,7 +186,7 @@ five-row digit font at that size.
 ```bash
 dotnet run -- --compact
 dotnet run -- --cell 5x3
-dotnet run -- --cell 3x3 --demo --dump
+dotnet run -- --cell 3x3 --dump
 ```
 
 Cell size is purely visual; board width, height and mine counts remain in
@@ -252,8 +251,18 @@ public interface IBoardHooks
 screen always reflects the model. `Presentation/GameHooks.cs` forwards the
 reveal and flag events to `Game`.
 
-`Model/Board.cs` is now a demo-only store used by `--demo`: cell states and
-adjacent counts with no rules.
+The renderer is tested against hand-built boards (`tests/Minesweeper.Tests/Fixtures/Board.cs`),
+so the screen can be checked in every state without playing a round.
+
+## Tests
+
+```bash
+cd tests/Minesweeper.Tests && dotnet test
+```
+
+The tests cover the renderer's layout rules (legend order and spacing, the
+blank line before the timer, forced stacked layout), the rules' win and loss
+outcomes, restart with the same seed, and the command-line parser.
 
 ## Project layout
 
@@ -262,7 +271,6 @@ Program.cs                    argument parsing, preset resolution, composition
 Model/CellState.cs            the five visible states
 Model/GameStatus.cs           Playing/Won/Lost, as the presentation sees it
 Model/IBoardView.cs           read-only port the renderer and shell depend on
-Model/Board.cs                demo-only state container implementing IBoardView
 Rules/Game.cs                 mine placement, reveals, flags, win/loss
 Configuration/BoardPreset.cs  named board setup and config errors
 Configuration/ConfigurationStore.cs  minesweeper.json loader
@@ -273,7 +281,6 @@ Presentation/TerminalInput.cs byte decoder (plain keys, arrows, SGR mouse)
 Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
 Presentation/IBoardHooks.cs   the rule seams
 Presentation/GameHooks.cs     adapter from shell hooks to Rules/Game
-Presentation/DemoHooks.cs     --demo renderer preview (no real rules)
 Presentation/RunOptions.cs    command-line options
 minesweeper.json              named board presets
 ```
@@ -294,5 +301,3 @@ minesweeper.json              named board presets
   quiet period (arrow keys arrive as `ESC [ x`).
 - **First-click safety** is implemented by deferring placement: `Game` starts
   with no mines and lays them out on the first reveal around the safe zone.
-- `--demo` only exists to eyeball the renderer. It stamps arbitrary numbers on
-  reveal and toggles flags; it is not the game.

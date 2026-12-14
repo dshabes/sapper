@@ -55,13 +55,6 @@ try
 
     (IBoardView Board, IBoardHooks Hooks) CreateBoard()
     {
-        if (options.Demo)
-        {
-            var demo = new Board(width, height, mines);
-            DemoHooks.Seed(demo);
-            return (demo, new DemoHooks(demo));
-        }
-
         // Re-applying the seed on restart reproduces the layout for the same
         // first click; without a seed every restart gets a fresh layout.
         Random random = options.Seed is { } seed ? new Random(seed) : Random.Shared;

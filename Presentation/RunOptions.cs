@@ -19,7 +19,6 @@ public sealed class RunOptions
           --config-file P  read configurations from file P
           --list-configs   list the named configurations and exit
           --seed N         use a fixed random seed (reproducible for the same first click)
-          --demo           preview the renderer with sample cells and no rules
           --no-color       plain output (also honours the NO_COLOR variable)
           --dump           print a single frame and exit
           -h, --help       show this help
@@ -76,8 +75,6 @@ public sealed class RunOptions
     /// <summary>Random seed, or null for a fresh layout on every run.</summary>
     public int? Seed { get; private init; }
 
-    public bool Demo { get; private init; }
-
     public bool NoColor { get; private init; } = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
 
     /// <summary>Force the stacked layout even when a side panel would fit.</summary>
@@ -98,7 +95,6 @@ public sealed class RunOptions
         string? configFile = null;
         bool listConfigs = false;
         int? seed = null;
-        bool demo = false;
         bool noColor = Environment.GetEnvironmentVariable("NO_COLOR") is not null;
         bool stacked = false;
         bool dump = false;
@@ -136,9 +132,6 @@ public sealed class RunOptions
                 case "--seed":
                     seed = NextInteger(args, ref i, "--seed");
                     break;
-                case "--demo":
-                    demo = true;
-                    break;
                 case "--stacked":
                     stacked = true;
                     break;
@@ -167,7 +160,6 @@ public sealed class RunOptions
             ConfigFile = configFile,
             ListConfigs = listConfigs,
             Seed = seed,
-            Demo = demo,
             NoColor = noColor,
             Stacked = stacked,
             Dump = dump,
