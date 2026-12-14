@@ -90,7 +90,7 @@ exploded-mine states are drawn as tiles centred in the block, each with its own
 background colour:
 
 ```
-covered   flag    mine    blown
+covered   flag    mine    exploded
  ...      ...     ...     .*.
  .#.      .!.     .@.     *X*
  ...      ...     ...     .*.
@@ -127,7 +127,7 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                  |    ...       ...       ...    .*.
   | #  #  #  #  #    |    .#.       .!.       .@.    *X*
   |                  |    ...       ...       ...    .*.
-  |                  |    covered   flagged   mine   blown
+  |                  |    covered   flagged   mine   exploded
   | #  #  3  #  #  # |
   |                  |    Revealed number counts surrounding mines
   |         >        |
@@ -194,8 +194,8 @@ Cell size is purely visual; board width, height and mine counts remain in
 logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
 rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
-roughly 34 columns for the panel, so about 67x29. The stacked fallback needs
-34x49 instead, because the taller art legend, six-line timer and two-line
+roughly 37 columns for the panel, so about 70x29. The stacked fallback needs
+37x49 instead, because the taller art legend, six-line timer and two-line
 footer are longer than their compact versions.
 
 The UI fits the cells to the window, so a short terminal still gets a playable

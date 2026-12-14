@@ -567,7 +567,7 @@ public sealed class BoardRenderer
                 LegendTileRow(CellState.Flagged, flags, 2),
                 LegendTileRow(CellState.Mine, MineArt, 2),
                 LegendTileRow(CellState.BlownMine, BlownMineArt, 2)),
-            LegendRow("covered", "flagged", "mine", "blown"),
+            LegendRow("covered", "flagged", "mine", "exploded"),
         };
     }
 
@@ -599,7 +599,7 @@ public sealed class BoardRenderer
     /// <summary>
     /// Lays out four legend entries so each tile sits directly above its name.
     /// The names are wider than the 3x3 tiles, so the columns are 10, 10 and 7
-    /// characters wide; the whole line is exactly 34 columns at most. Padding
+    /// characters wide; the whole line is exactly 37 columns at most. Padding
     /// ignores colour escapes so a painted tile lines up like a plain one.
     /// </summary>
     private static string LegendRow(string a, string b, string c, string d) =>
@@ -614,8 +614,9 @@ public sealed class BoardRenderer
     /// <summary>
     /// Appends the legend. The compact state line wraps in the side panel and is
     /// clipped in the fixed-width stacked layout; the art legend is already
-    /// split into fixed rows and only needs clipping. A blank line separates
-    /// the state list from the one-line explanation of the numbers.
+    /// split into fixed rows and only needs clipping. In the side panel a blank
+    /// line separates the state list from the one-line explanation of the
+    /// numbers; the stacked layout keeps them together to save rows.
     /// </summary>
     private void AppendLegend(List<string> lines, BoardMetrics metrics, int width, bool wrap)
     {
@@ -635,7 +636,11 @@ public sealed class BoardRenderer
             lines.Add(Fit(CompactLegend, width));
         }
 
-        lines.Add(string.Empty);
+        if (wrap)
+        {
+            lines.Add(string.Empty);
+        }
+
         AppendNote(lines, width);
     }
 
