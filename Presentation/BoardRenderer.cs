@@ -38,7 +38,7 @@ public sealed class BoardRenderer
 
     /// <summary>
     /// Five-row glyphs for the large timer. Each digit is three columns wide;
-    /// a space separates neighbouring digits.
+    /// two spaces separate neighbouring digits so the clock stays airy.
     /// </summary>
     private static readonly string[][] ClockDigits =
     {
@@ -524,12 +524,12 @@ public sealed class BoardRenderer
             .ToString(CultureInfo.InvariantCulture)
             .PadLeft(3, '0');
 
-        string label = _color ? $"\x1b[90m  TIME{Reset}" : "  TIME";
+        string label = _color ? $"\x1b[38;5;34m  TIME{Reset}" : "  TIME";
 
         if (!UseArt(metrics))
         {
             string line = _color
-                ? $"{label} \x1b[97m{digits}{Reset}"
+                ? $"{label} \x1b[38;5;46m{digits}{Reset}"
                 : $"{label} {digits}";
             lines.Add(Fit(line, width));
             return;
@@ -544,14 +544,14 @@ public sealed class BoardRenderer
             {
                 if (i > 0)
                 {
-                    line.Append(' ');
+                    line.Append("  ");
                 }
 
                 line.Append(ClockDigits[digits[i] - '0'][row]);
             }
 
             string text = line.ToString();
-            lines.Add(Fit(_color ? $"\x1b[97m{text}{Reset}" : text, width));
+            lines.Add(Fit(_color ? $"\x1b[38;5;46m{text}{Reset}" : text, width));
         }
     }
 

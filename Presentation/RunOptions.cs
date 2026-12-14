@@ -41,7 +41,7 @@ public sealed class RunOptions
                tiles and flags are ! on alternating orange tiles.
         Timer  under the legend; starts on the first reveal and stops on a win
                or loss. Compact cells use regular digits, 3x3 or larger cells
-               use five-row ASCII digits.
+               use green five-row ASCII digits.
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>

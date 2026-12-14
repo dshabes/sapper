@@ -128,11 +128,11 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   | #  #  3  #  #  # |    1-8 = adjacent mines
   |                  |
   |         >*       |    TIME
-  | #  #  # >@* #  # |    ### ### ###
-  |         >*       |    # # # # # #
-  |                  |    # # # # # #
-  | #  #  #  #  #  # |    # # # # # #
-  |                  |    ### ### ###
+  | #  #  # >@* #  # |    ###  ###  ###
+  |         >*       |    # #  # #  # #
+  |                  |    # #  # #  # #
+  | #  #  #  #  #  # |    # #  # #  # #
+  |                  |    ###  ###  ###
   |                * |
   | #  #  #  #  # *X*|
   |                * |
@@ -151,10 +151,10 @@ reveals, flags and opening around. `R` starts a fresh round with the same width,
 height and mine count at any time; with `--seed` the same seed is re-applied, so
 restarting and revealing the same first cell reproduces the layout.
 
-Under the legend is the round timer. It reads `000` until the first reveal
-starts it, advances once a second, and freezes on a win or a loss; `R` resets it
-with the board. Compact cells show `TIME 000` on one line, while cells of 3x3 or
-larger draw the digits five rows tall.
+Under the legend is the round timer, drawn in classic terminal green. It reads
+`000` until the first reveal starts it, advances once a second, and freezes on a
+win or a loss; `R` resets it with the board. Compact cells show `TIME 000` on one
+line, while cells of 3x3 or larger draw the digits five rows tall.
 
 By default each cell is three terminal columns wide and three rows tall;
 `--compact` restores the original two columns by one row. The frame starts at
