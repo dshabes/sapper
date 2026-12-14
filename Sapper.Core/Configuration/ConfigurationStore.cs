@@ -75,6 +75,13 @@ public sealed class ConfigurationStore
             throw new ConfigurationException($"Cannot read {path}: {ex.Message}");
         }
 
+        return Parse(json, path);
+    }
+
+    /// <param name="json">The contents of a configuration file.</param>
+    /// <param name="source">Where the text came from, used in error messages.</param>
+    public static ConfigurationStore Parse(string json, string source)
+    {
         Dictionary<string, PresetDto>? raw;
         try
         {
@@ -82,12 +89,12 @@ public sealed class ConfigurationStore
         }
         catch (JsonException ex)
         {
-            throw new ConfigurationException($"{path} is not valid JSON: {ex.Message}");
+            throw new ConfigurationException($"{source} is not valid JSON: {ex.Message}");
         }
 
         if (raw is null)
         {
-            throw new ConfigurationException($"{path} must be a JSON object of named configurations.");
+            throw new ConfigurationException($"{source} must be a JSON object of named configurations.");
         }
 
         var presets = new Dictionary<string, BoardPreset>(StringComparer.OrdinalIgnoreCase);
@@ -96,25 +103,25 @@ public sealed class ConfigurationStore
             if (dto.Width is not { } width || dto.Height is not { } height || dto.Mines is not { } mines)
             {
                 throw new ConfigurationException(
-                    $"Configuration '{name}' in {path} needs integer 'width', 'height' and 'mines'.");
+                    $"Configuration '{name}' in {source} needs integer 'width', 'height' and 'mines'.");
             }
 
             if (width < 1 || height < 1)
             {
                 throw new ConfigurationException(
-                    $"Configuration '{name}' in {path} has an invalid size of {width}x{height}.");
+                    $"Configuration '{name}' in {source} has an invalid size of {width}x{height}.");
             }
 
             if (mines < 0 || mines >= width * height)
             {
                 throw new ConfigurationException(
-                    $"Configuration '{name}' in {path} has {mines} mines, which does not fit a {width}x{height} board.");
+                    $"Configuration '{name}' in {source} has {mines} mines, which does not fit a {width}x{height} board.");
             }
 
             presets[name] = new BoardPreset(width, height, mines);
         }
 
-        return new ConfigurationStore(path, presets);
+        return new ConfigurationStore(source, presets);
     }
 
     private sealed class PresetDto

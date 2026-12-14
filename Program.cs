@@ -100,44 +100,25 @@ static void ListConfigurations(string? configFile)
 
 static (int Width, int Height, int Mines) ResolveSetup(RunOptions options)
 {
-    int width = 9;
-    int height = 9;
-    int mines = 10;
+    BoardPreset? preset = null;
 
     if (options.ConfigName is { } name)
     {
         string path = options.ConfigFile ?? ConfigurationStore.DefaultPath();
         ConfigurationStore store = ConfigurationStore.Load(path);
 
-        if (!store.Presets.TryGetValue(name, out BoardPreset? preset))
+        if (!store.Presets.TryGetValue(name, out preset))
         {
             string available = store.Presets.Count == 0
                 ? "none defined"
                 : string.Join(", ", store.Presets.Keys.Order(StringComparer.OrdinalIgnoreCase));
             throw new ConfigurationException($"No configuration '{name}' in {path} (available: {available}).");
         }
-
-        (width, height, mines) = (preset.Width, preset.Height, preset.Mines);
     }
     else if (options.ConfigFile is { } configFile && !File.Exists(configFile))
     {
         throw new ConfigurationException($"Configuration file not found: {configFile}");
     }
 
-    width = options.Width ?? width;
-    height = options.Height ?? height;
-    mines = options.Mines ?? mines;
-
-    if (width is < 1 or > 100 || height is < 1 or > 100)
-    {
-        throw new ConfigurationException($"Board width and height must be between 1 and 100 (got {width}x{height}).");
-    }
-
-    if (mines < 0 || mines >= width * height)
-    {
-        throw new ConfigurationException(
-            $"Mines must be between 0 and {width * height - 1} for a {width}x{height} board (got {mines}).");
-    }
-
-    return (width, height, mines);
+    return BoardSetup.Resolve(preset, options.Width, options.Height, options.Mines);
 }

@@ -1,0 +1,345 @@
+﻿@page "/"
+@using Sapper.Configuration
+@using Sapper.Model
+@using Sapper.Presentation
+@using Sapper.Rules
+@implements IAsyncDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
+@inject NavigationManager Navigation
+
+<PageTitle>Sapper</PageTitle>
+
+<div class="sapper">
+    @if (_error is not null)
+    {
+        <p class="error">@_error</p>
+    }
+    else if (_board is not null)
+    {
+        <div class="terminal" tabindex="0" @ref="_surface" @onkeydown="OnKeyDown" @onkeydown:preventDefault="true">
+            @for (int row = 0; row < _rows.Count; row++)
+            {
+                <div class="line">
+                    @foreach (AnsiRuns.Run run in _rows[row])
+                    {
+                        <span data-row="@row" data-col="@run.Column" style="@Style(run)">@run.Text</span>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    // The web game draws the console's side layout at the default 3x3 cells.
+    // The panel is a fixed width so its text wraps the same way at every size.
+    private const int PanelWidth = 48;
+    private static readonly BoardMetrics Metrics = new(3, 3, BoardLayout.Side);
+
+    private readonly BoardRenderer _renderer = new(color: true);
+    private readonly CancellationTokenSource _lifetime = new();
+
+    private Func<(IBoardView Board, IBoardHooks Hooks)>? _createBoard;
+    private IBoardView? _board;
+    private IBoardHooks? _hooks;
+    private string? _error;
+    private List<IReadOnlyList<AnsiRuns.Run>> _rows = [];
+
+    private ElementReference _surface;
+    private bool _attached;
+    private IJSObjectReference? _terminal;
+    private DotNetObjectReference<Home>? _self;
+
+    private int _cursorX;
+    private int _cursorY;
+
+    // Round clock, as in GameShell: starts on the first reveal and freezes on a
+    // win or loss. -1 means "not started" or "not stopped yet".
+    private long _timerStartedAt = -1;
+    private long _timerStoppedAt = -1;
+    private long _secondsShown;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _self = DotNetObjectReference.Create(this);
+        _ = TickAsync();
+
+        try
+        {
+            GameRequest request = GameRequest.FromUri(Navigation.Uri);
+            BoardPreset? preset = request.Config is null ? null : await LoadPresetAsync(request.Config);
+            (int width, int height, int mines) = BoardSetup.Resolve(preset, request.Width, request.Height, request.Mines);
+
+            _createBoard = () => NewGame(width, height, mines, request.Seed);
+            Restart();
+        }
+        catch (ConfigurationException ex)
+        {
+            _error = ex.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _error = "Could not load sapper.json.";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_attached || _board is null)
+        {
+            return;
+        }
+
+        _attached = true;
+        _terminal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/terminal.js");
+        await _terminal.InvokeVoidAsync("attach", _surface, _self);
+        await _surface.FocusAsync();
+    }
+
+    [JSInvokable]
+    public void OnPointer(int column, int row, string action)
+    {
+        if (Enum.TryParse(action, out PointerAction pointerAction)
+            && Apply(new PointerEvent(column + 1, row + 1, pointerAction)))
+        {
+            StateHasChanged();
+        }
+    }
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (FromKey(e.Key) is { } input)
+        {
+            Apply(input);
+        }
+    }
+
+    private static (IBoardView Board, IBoardHooks Hooks) NewGame(int width, int height, int mines, int? seed)
+    {
+        // Re-applying the seed on restart reproduces the layout for the same first click.
+        Random random = seed is { } value ? new Random(value) : Random.Shared;
+        var game = new Game(width, height, mines, random);
+        return (game, new GameHooks(game));
+    }
+
+    private async Task<BoardPreset> LoadPresetAsync(string name)
+    {
+        string json = await Http.GetStringAsync("sapper.json");
+        ConfigurationStore store = ConfigurationStore.Parse(json, "sapper.json");
+
+        if (store.Presets.TryGetValue(name, out BoardPreset? preset))
+        {
+            return preset;
+        }
+
+        string available = store.Presets.Count == 0
+            ? "none defined"
+            : string.Join(", ", store.Presets.Keys.Order(StringComparer.OrdinalIgnoreCase));
+        throw new ConfigurationException($"No configuration '{name}' in sapper.json (available: {available}).");
+    }
+
+    private static InputEvent? FromKey(string key) => key switch
+    {
+        "ArrowLeft" => new MoveCursorEvent(-1, 0),
+        "ArrowRight" => new MoveCursorEvent(1, 0),
+        "ArrowUp" => new MoveCursorEvent(0, -1),
+        "ArrowDown" => new MoveCursorEvent(0, 1),
+        "Enter" or " " => new RevealEvent(),
+        { Length: 1 } => char.ToLowerInvariant(key[0]) switch
+        {
+            'h' or 'a' => new MoveCursorEvent(-1, 0),
+            'l' or 'd' => new MoveCursorEvent(1, 0),
+            'k' or 'w' => new MoveCursorEvent(0, -1),
+            'j' or 's' => new MoveCursorEvent(0, 1),
+            'f' => new FlagEvent(),
+            'c' => new ChordEvent(),
+            'r' => new RestartEvent(),
+            _ => null,
+        },
+        _ => null,
+    };
+
+    private bool Apply(InputEvent input)
+    {
+        bool changed = Handle(input);
+        if (changed)
+        {
+            Refresh();
+        }
+
+        return changed;
+    }
+
+    private bool Handle(InputEvent input)
+    {
+        if (_board is null || _hooks is null)
+        {
+            return false;
+        }
+
+        switch (input)
+        {
+            case MoveCursorEvent move:
+                return MoveTo(_cursorX + move.Dx, _cursorY + move.Dy);
+
+            case PointerEvent pointer:
+            {
+                if (Metrics.HitTest(pointer.Column, pointer.Row, _board.Width, _board.Height) is not { } cell)
+                {
+                    return false;
+                }
+
+                bool moved = MoveTo(cell.X, cell.Y);
+
+                switch (pointer.Action)
+                {
+                    case PointerAction.Reveal:
+                        _hooks.OnReveal(cell.X, cell.Y);
+                        return true;
+                    case PointerAction.Flag:
+                        _hooks.OnFlagToggle(cell.X, cell.Y);
+                        return true;
+                    case PointerAction.Chord:
+                        _hooks.OnChord(cell.X, cell.Y);
+                        return true;
+                    default:
+                        return moved;
+                }
+            }
+
+            case RevealEvent:
+                _hooks.OnReveal(_cursorX, _cursorY);
+                return true;
+
+            case FlagEvent:
+                _hooks.OnFlagToggle(_cursorX, _cursorY);
+                return true;
+
+            case ChordEvent:
+                _hooks.OnChord(_cursorX, _cursorY);
+                return true;
+
+            case RestartEvent:
+                Restart();
+                return true;
+
+            default:
+                return false;
+        }
+    }
+
+    private bool MoveTo(int x, int y)
+    {
+        int clampedX = Math.Clamp(x, 0, _board!.Width - 1);
+        int clampedY = Math.Clamp(y, 0, _board.Height - 1);
+        if (clampedX == _cursorX && clampedY == _cursorY)
+        {
+            return false;
+        }
+
+        _cursorX = clampedX;
+        _cursorY = clampedY;
+        _hooks!.OnCursorMoved(_cursorX, _cursorY);
+        return true;
+    }
+
+    private void Restart()
+    {
+        var (board, hooks) = _createBoard!();
+        _board = board;
+        _hooks = hooks;
+        _cursorX = board.Width / 2;
+        _cursorY = board.Height / 2;
+        _timerStartedAt = -1;
+        _timerStoppedAt = -1;
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        SyncTimer();
+        _secondsShown = ElapsedSeconds();
+
+        IReadOnlyList<string> lines = _renderer.Render(
+            _board!,
+            _cursorX,
+            _cursorY,
+            Metrics.PanelColumn(_board!.Width) + PanelWidth,
+            Metrics,
+            note: null,
+            elapsedSeconds: _secondsShown);
+
+        _rows = lines.Select(AnsiRuns.Parse).ToList();
+    }
+
+    private async Task TickAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+
+        try
+        {
+            while (await timer.WaitForNextTickAsync(_lifetime.Token))
+            {
+                if (_board is null)
+                {
+                    continue;
+                }
+
+                SyncTimer();
+                if (ElapsedSeconds() != _secondsShown)
+                {
+                    Refresh();
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    private void SyncTimer()
+    {
+        long now = Environment.TickCount64;
+        IBoardView board = _board!;
+
+        if (_timerStartedAt < 0 && board.HasStarted)
+        {
+            _timerStartedAt = now;
+        }
+
+        if (_timerStartedAt >= 0 && _timerStoppedAt < 0 && board.Status != GameStatus.Playing)
+        {
+            _timerStoppedAt = now;
+        }
+    }
+
+    private long ElapsedSeconds()
+    {
+        if (_timerStartedAt < 0)
+        {
+            return 0;
+        }
+
+        long end = _timerStoppedAt >= 0 ? _timerStoppedAt : Environment.TickCount64;
+        return Math.Max(0, (end - _timerStartedAt) / 1000);
+    }
+
+    private static string Style(AnsiRuns.Run run) =>
+        run.Bold
+            ? $"color:{run.Foreground};background:{run.Background};font-weight:bold"
+            : $"color:{run.Foreground};background:{run.Background}";
+
+    public async ValueTask DisposeAsync()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        _self?.Dispose();
+
+        if (_terminal is not null)
+        {
+            await _terminal.DisposeAsync();
+        }
+    }
+}

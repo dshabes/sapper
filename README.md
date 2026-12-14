@@ -32,6 +32,37 @@ Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--compact`,
 Explicit `--width` / `--height` / `--mines` override the named configuration,
 so `--config expert --width 10` gives a 10x16 board with 99 mines.
 
+## Browser version
+
+`Sapper.Web` is a Blazor WebAssembly app. It runs entirely in the browser, so
+it needs no server beyond static file hosting.
+
+```bash
+cd Sapper.Web && dotnet run                  # development server
+dotnet publish Sapper.Web -c Release         # static files in bin/Release/net10.0/publish/wwwroot
+```
+
+The page draws the console's side layout at the default 3x3 tiles, with the
+same colours, legend and timer, and the same keys and mouse actions. Q and Esc
+do nothing in the browser, since a page cannot close itself.
+
+Query parameters take the same names as the console flags:
+
+| Parameter | Meaning |
+|-----------|---------|
+| `width`, `height` | board size, 1-100 |
+| `mines` | mine count |
+| `config` | preset name from `Sapper.Web/wwwroot/sapper.json` |
+| `seed` | reproducible layout for the same first click |
+
+For example, `/?config=expert&seed=7` or `/?width=16&height=16&mines=40`. Explicit
+sizes override the preset, as they do on the console. Invalid values show an
+error on the page instead of starting a board.
+
+The web build reads presets from `wwwroot/sapper.json`, which is a copy of the
+root `sapper.json`. Edit the copy to change the presets for the browser build.
+Compact and stacked layouts, `--cell`, and `--dump` are console-only.
+
 ## Configuration file
 
 `sapper.json` holds named board presets:
@@ -272,22 +303,33 @@ outcomes, restart with the same seed, and the command-line parser.
 ## Project layout
 
 ```
-Program.cs                    argument parsing, preset resolution, composition
-Model/CellState.cs            the five visible states
-Model/GameStatus.cs           Playing/Won/Lost, as the presentation sees it
-Model/IBoardView.cs           read-only port the renderer and shell depend on
-Rules/Game.cs                 mine placement, reveals, flags, win/loss
-Configuration/BoardPreset.cs  named board setup and config errors
-Configuration/ConfigurationStore.cs  sapper.json loader
-Presentation/BoardRenderer.cs pure board + cursor -> text lines
-Presentation/BoardMetrics.cs  cell geometry, frame size and hit-testing
-Presentation/GameShell.cs     input loop, cursor movement, restart, hook dispatch, redraw
-Presentation/TerminalInput.cs byte decoder (plain keys, arrows, SGR mouse)
-Presentation/TerminalSession.cs raw mode, alternate screen, mouse reporting
-Presentation/IBoardHooks.cs   the rule seams
-Presentation/GameHooks.cs     adapter from shell hooks to Rules/Game
-Presentation/RunOptions.cs    command-line options
-sapper.json              named board presets
+Program.cs                    console: argument parsing, composition
+Presentation/GameShell.cs     console: input loop, cursor movement, restart, hook dispatch, redraw
+Presentation/TerminalInput.cs console: byte decoder (plain keys, arrows, SGR mouse)
+Presentation/TerminalSession.cs console: raw mode, alternate screen, mouse reporting
+Presentation/RunOptions.cs    console: command-line options
+sapper.json                   named board presets for the console
+
+Sapper.Core/                  shared library, no UI dependencies
+  Model/CellState.cs          the five visible states
+  Model/GameStatus.cs         Playing/Won/Lost, as the presentation sees it
+  Model/IBoardView.cs         read-only port the renderer and shell depend on
+  Rules/Game.cs               mine placement, reveals, flags, win/loss
+  Configuration/BoardPreset.cs        named board setup and config errors
+  Configuration/BoardSetup.cs         size rules shared by every front end
+  Configuration/ConfigurationStore.cs sapper.json parser (file or text)
+  Presentation/BoardRenderer.cs       pure board + cursor -> text lines
+  Presentation/BoardMetrics.cs        cell geometry, frame size and hit-testing
+  Presentation/AnsiRuns.cs            SGR text -> styled runs, for the browser
+  Presentation/IBoardHooks.cs         the rule seams
+  Presentation/GameHooks.cs           adapter from hooks to Rules/Game
+  Presentation/InputEvent.cs          decoded user intents
+
+Sapper.Web/                   Blazor WebAssembly front end
+  Pages/Home.razor            query parsing, keys and pointer, timer, rendering
+  GameRequest.cs              query string -> game options
+  wwwroot/js/terminal.js      maps mouse position to board cell
+  wwwroot/sapper.json         presets for the browser build
 ```
 
 ## Implementation notes

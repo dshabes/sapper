@@ -1,0 +1,37 @@
+html,
+body {
+    background: #1e1e1e;
+    color: #cccccc;
+    margin: 0;
+}
+
+.sapper {
+    padding: 1rem;
+}
+
+.terminal {
+    background: #1e1e1e;
+    border-radius: 6px;
+    color: #cccccc;
+    display: inline-block;
+    font-family: "DejaVu Sans Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    font-size: 15px;
+    line-height: 1.2;
+    outline: none;
+    padding: 0.5rem;
+    user-select: none;
+    white-space: pre;
+}
+
+.terminal:focus-visible {
+    box-shadow: 0 0 0 1px #555555;
+}
+
+.terminal .line {
+    height: 1.2em;
+}
+
+.error {
+    color: #ff6b6b;
+    font-family: system-ui, sans-serif;
+}
