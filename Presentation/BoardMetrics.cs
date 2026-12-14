@@ -44,8 +44,8 @@ public sealed class BoardMetrics
     /// <summary>Blank columns between the field and the side panel.</summary>
     public const int PanelGap = 2;
 
-    /// <summary>Narrowest side panel that can still wrap the messages.</summary>
-    public const int MinimumPanelWidth = 30;
+    /// <summary>Narrowest side panel that still fits the art legend and wrapped messages.</summary>
+    public const int MinimumPanelWidth = 34;
 
     // Stacked layout: blank, title, blank above the frame, then blank, status,
     // legend (state list, a blank line and a mine-count note that wraps on a
@@ -64,16 +64,16 @@ public sealed class BoardMetrics
     /// <summary>Top and bottom border rows of the field.</summary>
     public const int FrameBorderRows = 2;
 
-    // A side panel at the minimum width needs thirteen rows once the title,
-    // status, legend, timer and wrapped footer are counted. Shorter terminals
-    // get the stacked layout instead.
-    private const int MinimumSideRows = 13;
+    // A side panel at the minimum width needs fourteen rows once the title,
+    // status, legend, blank line, timer and wrapped footer are counted. Shorter
+    // terminals get the stacked layout instead.
+    private const int MinimumSideRows = 14;
 
     // With art tiles the panel carries the taller art legend and a six-line
     // timer, so a short field needs more rows than MinimumSideRows to avoid
     // spilling past the window. Below this the cells are capped below the art
     // threshold.
-    private const int MinimumSideArtRows = 20;
+    private const int MinimumSideArtRows = 21;
 
     public BoardMetrics(int cellWidth, int cellHeight, BoardLayout layout = BoardLayout.Stacked)
     {
@@ -222,7 +222,20 @@ public sealed class BoardMetrics
         }
 
         BoardMetrics? compact = Candidate(BaseStackedChromeRows);
-        if (compact is null || !UsesArt(compact.CellWidth, compact.CellHeight))
+        if (compact is null)
+        {
+            return null;
+        }
+
+        // The art legend is wider than the compact one, so a narrow stacked
+        // terminal caps the cells below the art threshold instead of clipping
+        // the legend names.
+        if (columns < MinimumPanelWidth)
+        {
+            return new BoardMetrics(compact.CellWidth, Math.Min(compact.CellHeight, ArtCellSize - 1));
+        }
+
+        if (!UsesArt(compact.CellWidth, compact.CellHeight))
         {
             return compact;
         }

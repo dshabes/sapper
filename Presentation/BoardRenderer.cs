@@ -283,6 +283,7 @@ public sealed class BoardRenderer
         AppendWrapped(lines, Status(board, cursorX, cursorY, note), panelWidth);
         lines.Add(string.Empty);
         AppendLegend(lines, metrics, panelWidth, wrap: true);
+        lines.Add(string.Empty);
         AppendTimer(lines, metrics, panelWidth, elapsedSeconds);
         return lines;
     }
@@ -597,12 +598,12 @@ public sealed class BoardRenderer
 
     /// <summary>
     /// Lays out four legend entries so each tile sits directly above its name.
-    /// The names are wider than the 3x3 tiles, so the columns are 8, 8 and 7
-    /// characters wide; the whole line is exactly 30 columns at most. Padding
+    /// The names are wider than the 3x3 tiles, so the columns are 10, 10 and 7
+    /// characters wide; the whole line is exactly 34 columns at most. Padding
     /// ignores colour escapes so a painted tile lines up like a plain one.
     /// </summary>
     private static string LegendRow(string a, string b, string c, string d) =>
-        "  " + PadVisible(a, 8) + PadVisible(b, 8) + PadVisible(c, 7) + d;
+        "  " + PadVisible(a, 10) + PadVisible(b, 10) + PadVisible(c, 7) + d;
 
     private static string PadVisible(string text, int width)
     {
