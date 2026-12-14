@@ -29,6 +29,12 @@ public sealed class GameShell
     private volatile bool _cancelled;
     private (int Columns, int Rows) _lastSize = (-1, -1);
 
+    // Round clock, owned here so the rules and the renderer stay clock-free.
+    // -1 means "not started" or "not stopped yet"; the string is never shown.
+    private long _timerStartedAt = -1;
+    private long _timerStoppedAt = -1;
+    private long _secondsShown;
+
     /// <param name="createBoard">
     /// Builds one round: the board to draw and the hooks that act on it. It is
     /// called once now and once for every restart, so a restart can rebuild a
@@ -88,6 +94,14 @@ public sealed class GameShell
                     {
                         break;
                     }
+                }
+
+                // Redraw once a second so the clock advances even when no
+                // input arrives.
+                SyncTimer();
+                if (ElapsedSeconds() != _secondsShown)
+                {
+                    dirty = true;
                 }
 
                 if (dirty && !_quit)
@@ -180,6 +194,8 @@ public sealed class GameShell
     {
         (_board, _hooks) = _createBoard();
         CenterCursor();
+        _timerStartedAt = -1;
+        _timerStoppedAt = -1;
         return true;
     }
 
@@ -191,12 +207,16 @@ public sealed class GameShell
 
     private void Render()
     {
+        SyncTimer();
+        long elapsedSeconds = ElapsedSeconds();
+        _secondsShown = elapsedSeconds;
+
         (int Columns, int Rows) size = WindowSize();
         _lastSize = size;
         Refit(size);
 
         IReadOnlyList<string> lines = _renderer.Render(
-            _board, _cursorX, _cursorY, size.Columns, _metrics, ShrinkNote());
+            _board, _cursorX, _cursorY, size.Columns, _metrics, ShrinkNote(), elapsedSeconds);
 
         if (_fitted is null)
         {
@@ -279,6 +299,37 @@ public sealed class GameShell
             : $"needs {neededColumns} columns";
 
         return $"cells {fitted.CellWidth}x{fitted.CellHeight} ({requested} {need})";
+    }
+
+    /// <summary>
+    /// Starts the clock on the first reveal and freezes it when the round ends,
+    /// so later redraws keep showing the finishing time.
+    /// </summary>
+    private void SyncTimer()
+    {
+        long now = Environment.TickCount64;
+
+        if (_timerStartedAt < 0 && _board.HasStarted)
+        {
+            _timerStartedAt = now;
+        }
+
+        if (_timerStartedAt >= 0 && _timerStoppedAt < 0 && _board.Status != GameStatus.Playing)
+        {
+            _timerStoppedAt = now;
+        }
+    }
+
+    /// <summary>Whole seconds on the round clock, from zero until a win or loss.</summary>
+    private long ElapsedSeconds()
+    {
+        if (_timerStartedAt < 0)
+        {
+            return 0;
+        }
+
+        long end = _timerStoppedAt >= 0 ? _timerStoppedAt : Environment.TickCount64;
+        return Math.Max(0, (end - _timerStartedAt) / 1000);
     }
 
     private static (int Columns, int Rows) WindowSize()

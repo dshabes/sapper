@@ -39,6 +39,9 @@ public sealed class RunOptions
         Cells  # covered   ! flagged   X exploded   * mine   1-8 = adjacent mines (blank = zero)
                At 3x3 or larger covered cells are hashes on alternating green
                tiles and flags are ! on alternating orange tiles.
+        Timer  under the legend; starts on the first reveal and stops on a win
+               or loss. Compact cells use regular digits, 3x3 or larger cells
+               use five-row ASCII digits.
         """;
 
     /// <summary>Board width, or null to use the preset / default.</summary>

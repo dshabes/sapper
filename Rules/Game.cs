@@ -59,6 +59,9 @@ public sealed class Game : IBoardView
 
     public GameStatus Status { get; private set; } = GameStatus.Playing;
 
+    /// <summary>True once the first successful reveal has placed the mines.</summary>
+    public bool HasStarted => _placed;
+
     public CellState GetState(int x, int y)
     {
         int index = Index(x, y);

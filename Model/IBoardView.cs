@@ -19,6 +19,13 @@ public interface IBoardView
 
     GameStatus Status { get; }
 
+    /// <summary>
+    /// True once the round has really begun. The game sets this on the first
+    /// reveal, which is the point the round timer starts; a preview board with
+    /// no rules reports true so its clock runs too.
+    /// </summary>
+    bool HasStarted { get; }
+
     CellState GetState(int x, int y);
 
     /// <summary>

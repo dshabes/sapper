@@ -127,20 +127,20 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                  |    covered flagged mine   blown
   | #  #  3  #  #  # |    1-8 = adjacent mines
   |                  |
-  |         >*       |
-  | #  #  # >@* #  # |
-  |         >*       |
-  |                  |
-  | #  #  #  #  #  # |
-  |                  |
+  |         >*       |    TIME
+  | #  #  # >@* #  # |    ### ### ###
+  |         >*       |    # # # # # #
+  |                  |    # # # # # #
+  | #  #  #  #  #  # |    # # # # # #
+  |                  |    ### ### ###
   |                * |
   | #  #  #  #  # *X*|
   |                * |
   +------------------+  Arrows move   Enter reveal   F flag   C open around   R restart   Q quit
 ```
 
-The title, cursor position, mine count, flag count, legend and footer sit in a
-panel to the right of the field, so the field only needs its top and bottom
+The title, cursor position, mine count, flag count, legend, timer and footer sit
+in a panel to the right of the field, so the field only needs its top and bottom
 border rows. The footer is pushed down to the bottom border's row. On a
 terminal too narrow for the panel, the UI falls back to the older stacked
 layout with the title above and the messages below the field.
@@ -150,6 +150,11 @@ a win or a loss the footer becomes a banner and the board stops accepting
 reveals, flags and opening around. `R` starts a fresh round with the same width,
 height and mine count at any time; with `--seed` the same seed is re-applied, so
 restarting and revealing the same first cell reproduces the layout.
+
+Under the legend is the round timer. It reads `000` until the first reveal
+starts it, advances once a second, and freezes on a win or a loss; `R` resets it
+with the board. Compact cells show `TIME 000` on one line, while cells of 3x3 or
+larger draw the digits five rows tall.
 
 By default each cell is three terminal columns wide and three rows tall;
 `--compact` restores the original two columns by one row. The frame starts at
@@ -168,7 +173,8 @@ states, a yellow background for revealed cells. States with larger art use it in
 blocks of at least 3x3: covered cells, flags, intact mines and the exploded mine,
 each with its own background colour. The legend switches to the same four tiles,
 with their names underneath; its covered and flagged tiles are painted like
-board tiles instead of showing bare ASCII.
+board tiles instead of showing bare ASCII. The timer also switches to its
+five-row digit font at that size.
 
 ```bash
 dotnet run -- --compact
@@ -181,7 +187,8 @@ logical cells. Arrows still move one logical cell at a time, and a mouse click
 anywhere inside the block selects that cell. Bigger cells use more terminal
 rows: with the side panel a 3x3 beginner board needs a 31x29 terminal plus
 roughly 30 columns for the panel, so about 63x29. The stacked fallback needs
-31x41 instead, because the five-line art legend is longer than the compact one.
+31x47 instead, because the five-line art legend and six-line timer are longer
+than their compact versions.
 
 The UI fits the cells to the window, so a short terminal still gets a playable
 board instead of a blank "Terminal too small" screen. It prefers the side panel

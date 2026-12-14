@@ -48,22 +48,31 @@ public sealed class BoardMetrics
     public const int MinimumPanelWidth = 30;
 
     // Stacked layout: blank, title, blank above the frame, then blank, status,
-    // legend, blank and footer below it. The art legend adds four rows.
-    public const int BaseStackedChromeRows = 8;
+    // legend, blank, timer and footer below it. The art legend adds four rows
+    // and the art timer five.
+    public const int BaseStackedChromeRows = 9;
 
     /// <summary>Extra rows the five-line art legend needs over the compact one.</summary>
     private const int ArtLegendExtraRows = 4;
 
+    /// <summary>Extra rows the five-row art timer needs over its label line.</summary>
+    private const int ArtTimerExtraRows = 5;
+
     /// <summary>Cell width and height at which state art and the art legend are used.</summary>
     public const int ArtCellSize = 3;
-
     /// <summary>Top and bottom border rows of the field.</summary>
     public const int FrameBorderRows = 2;
 
     // A side panel at the minimum width needs at most a dozen rows once the
-    // title, status, legend and footer wrap. Shorter terminals get the
+    // title, status, legend, timer and footer wrap. Shorter terminals get the
     // stacked layout instead.
     private const int MinimumSideRows = 12;
+
+    // With art tiles the panel carries a five-line legend and a six-line timer,
+    // so a short field needs more rows than MinimumSideRows to avoid spilling
+    // past the window. One extra row covers a status note about reduced cells.
+    // Below this the cells are capped below the art threshold.
+    private const int MinimumSideArtRows = 20;
 
     public BoardMetrics(int cellWidth, int cellHeight, BoardLayout layout = BoardLayout.Stacked)
     {
@@ -114,7 +123,8 @@ public sealed class BoardMetrics
 
     /// <summary>Message rows used below the frame by the stacked layout.</summary>
     public static int StackedChromeRowsFor(int cellWidth, int cellHeight) =>
-        BaseStackedChromeRows + (UsesArt(cellWidth, cellHeight) ? ArtLegendExtraRows : 0);
+        BaseStackedChromeRows
+        + (UsesArt(cellWidth, cellHeight) ? ArtLegendExtraRows + ArtTimerExtraRows : 0);
 
     /// <summary>Rows needed for the frame plus the stacked message lines.</summary>
     public int TotalHeight(int boardHeight) =>
@@ -171,6 +181,15 @@ public sealed class BoardMetrics
 
         int cellHeight = Math.Min(requested.CellHeight, availableRows / boardHeight);
         int cellWidth = Math.Min(requested.CellWidth, availableColumns / boardWidth);
+
+        // The art legend and art timer make the panel taller than a short
+        // field, so cap the cells below the art threshold rather than let the
+        // extra rows spill past the window.
+        if (UsesArt(cellWidth, cellHeight) && rows < MinimumSideArtRows)
+        {
+            cellHeight = Math.Min(cellHeight, ArtCellSize - 1);
+        }
+
         return new BoardMetrics(cellWidth, cellHeight, BoardLayout.Side);
     }
 

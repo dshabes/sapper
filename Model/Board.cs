@@ -45,6 +45,9 @@ public sealed class Board : IBoardView
     /// <summary>The demo has no rules, so it never wins or loses.</summary>
     public GameStatus Status => GameStatus.Playing;
 
+    /// <summary>The preview has no deferred start, so its clock runs on show.</summary>
+    public bool HasStarted => true;
+
     /// <summary>Counts flagged cells; there is no separate counter yet.</summary>
     public int FlagsUsed
     {

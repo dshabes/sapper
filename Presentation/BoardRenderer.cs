@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Minesweeper.Model;
 
@@ -34,6 +35,24 @@ namespace Minesweeper.Presentation;
 public sealed class BoardRenderer
 {
     private const string Reset = "\x1b[0m";
+
+    /// <summary>
+    /// Five-row glyphs for the large timer. Each digit is three columns wide;
+    /// a space separates neighbouring digits.
+    /// </summary>
+    private static readonly string[][] ClockDigits =
+    {
+        new[] { "###", "# #", "# #", "# #", "###" }, // 0
+        new[] { " # ", "## ", " # ", " # ", "###" }, // 1
+        new[] { "###", "  #", "###", "#  ", "###" }, // 2
+        new[] { "###", "  #", "###", "  #", "###" }, // 3
+        new[] { "# #", "# #", "###", "  #", "  #" }, // 4
+        new[] { "###", "#  ", "###", "  #", "###" }, // 5
+        new[] { "###", "#  ", "###", "# #", "###" }, // 6
+        new[] { "###", "  #", "  #", "  #", "  #" }, // 7
+        new[] { "###", "# #", "###", "# #", "###" }, // 8
+        new[] { "###", "# #", "###", "  #", "###" }, // 9
+    };
 
     /// <summary>
     /// Flag art for cells of at least 3x3: a single centred bang, the same
@@ -112,19 +131,24 @@ public sealed class BoardRenderer
     /// Optional status suffix, used to explain an automatically reduced cell
     /// size when the requested one does not fit the terminal.
     /// </param>
+    /// <param name="elapsedSeconds">
+    /// Round time in whole seconds. The shell owns the clock so the renderer
+    /// stays pure; it only decides how to draw the value.
+    /// </param>
     public IReadOnlyList<string> Render(
         IBoardView board,
         int cursorX,
         int cursorY,
         int columns,
         BoardMetrics metrics,
-        string? note = null)
+        string? note = null,
+        long elapsedSeconds = 0)
     {
         IReadOnlyList<string> frame = RenderFrame(board, cursorX, cursorY, metrics);
 
         return metrics.SidePanel
-            ? RenderSide(board, cursorX, cursorY, columns, metrics, note, frame)
-            : RenderStacked(board, cursorX, cursorY, columns, metrics, note, frame);
+            ? RenderSide(board, cursorX, cursorY, columns, metrics, note, frame, elapsedSeconds)
+            : RenderStacked(board, cursorX, cursorY, columns, metrics, note, frame, elapsedSeconds);
     }
 
     /// <summary>Top border, cell rows and bottom border, without any messages.</summary>
@@ -174,7 +198,8 @@ public sealed class BoardRenderer
         int columns,
         BoardMetrics metrics,
         string? note,
-        IReadOnlyList<string> frame)
+        IReadOnlyList<string> frame,
+        long elapsedSeconds)
     {
         var lines = new List<string>(metrics.TotalHeight(board.Height))
         {
@@ -188,6 +213,7 @@ public sealed class BoardRenderer
         lines.Add(Fit(Status(board, cursorX, cursorY, note), columns));
         AppendLegend(lines, metrics, columns, wrap: false);
         lines.Add(string.Empty);
+        AppendTimer(lines, metrics, columns, elapsedSeconds);
         lines.Add(Fit(Footer(board), columns));
 
         return lines;
@@ -205,10 +231,12 @@ public sealed class BoardRenderer
         int columns,
         BoardMetrics metrics,
         string? note,
-        IReadOnlyList<string> frame)
+        IReadOnlyList<string> frame,
+        long elapsedSeconds)
     {
         int panelWidth = metrics.PanelWidth(columns, board.Width);
-        List<string> top = SidePanelTop(board, cursorX, cursorY, note, metrics, panelWidth);
+        List<string> top = SidePanelTop(
+            board, cursorX, cursorY, note, metrics, panelWidth, elapsedSeconds);
 
         var bottom = new List<string>();
         AppendWrapped(bottom, Footer(board), panelWidth);
@@ -237,7 +265,8 @@ public sealed class BoardRenderer
         int cursorY,
         string? note,
         BoardMetrics metrics,
-        int panelWidth)
+        int panelWidth,
+        long elapsedSeconds)
     {
         var lines = new List<string>();
         string plainTitle = PlainTitle(board);
@@ -255,6 +284,8 @@ public sealed class BoardRenderer
         AppendWrapped(lines, Status(board, cursorX, cursorY, note), panelWidth);
         lines.Add(string.Empty);
         AppendLegend(lines, metrics, panelWidth, wrap: true);
+        lines.Add(string.Empty);
+        AppendTimer(lines, metrics, panelWidth, elapsedSeconds);
         return lines;
     }
 
@@ -479,6 +510,48 @@ public sealed class BoardRenderer
         else
         {
             lines.Add(Fit(CompactLegend, width));
+        }
+    }
+
+    /// <summary>
+    /// Appends the round timer below the legend. Compact cells get one line of
+    /// regular digits; art cells get a five-row font so the clock matches the
+    /// scale of the tiles.
+    /// </summary>
+    private void AppendTimer(List<string> lines, BoardMetrics metrics, int width, long elapsedSeconds)
+    {
+        string digits = Math.Max(0, elapsedSeconds)
+            .ToString(CultureInfo.InvariantCulture)
+            .PadLeft(3, '0');
+
+        string label = _color ? $"\x1b[90m  TIME{Reset}" : "  TIME";
+
+        if (!UseArt(metrics))
+        {
+            string line = _color
+                ? $"{label} \x1b[97m{digits}{Reset}"
+                : $"{label} {digits}";
+            lines.Add(Fit(line, width));
+            return;
+        }
+
+        lines.Add(Fit(label, width));
+
+        for (int row = 0; row < 5; row++)
+        {
+            var line = new StringBuilder("  ");
+            for (int i = 0; i < digits.Length; i++)
+            {
+                if (i > 0)
+                {
+                    line.Append(' ');
+                }
+
+                line.Append(ClockDigits[digits[i] - '0'][row]);
+            }
+
+            string text = line.ToString();
+            lines.Add(Fit(_color ? $"\x1b[97m{text}{Reset}" : text, width));
         }
     }
 
