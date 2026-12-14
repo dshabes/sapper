@@ -61,7 +61,7 @@ flags. Mines must satisfy `0 <= mines < width * height`.
 
 | Input | Action |
 |---|---|
-| Arrow keys or `hjkl` | move the cursor |
+| Arrow keys, `hjkl` or `WASD` | move the cursor |
 | `Enter` / `Space` | reveal the cell under the cursor |
 | `F` | flag / unflag the cell under the cursor |
 | `C` | open around the revealed number under the cursor (chording) |

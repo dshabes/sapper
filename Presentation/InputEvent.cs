@@ -3,7 +3,7 @@ namespace Minesweeper.Presentation;
 /// <summary>One thing the user asked for, already decoded from terminal bytes.</summary>
 public abstract record InputEvent;
 
-/// <summary>Arrow keys / hjkl: move the cursor by one cell.</summary>
+/// <summary>Arrow keys, hjkl and WASD: move the cursor by one cell.</summary>
 public sealed record MoveCursorEvent(int Dx, int Dy) : InputEvent;
 
 /// <summary>Enter/Space: reveal the cell under the cursor.</summary>

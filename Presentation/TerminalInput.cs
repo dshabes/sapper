@@ -225,10 +225,10 @@ public sealed class TerminalInput
         'c' or 'C' => new ChordEvent(),
         'r' or 'R' => new RestartEvent(),
         ' ' or '\r' or '\n' => new RevealEvent(),
-        'h' => new MoveCursorEvent(-1, 0),
-        'l' => new MoveCursorEvent(1, 0),
-        'k' => new MoveCursorEvent(0, -1),
-        'j' => new MoveCursorEvent(0, 1),
+        'h' or 'a' or 'A' => new MoveCursorEvent(-1, 0),
+        'l' or 'd' or 'D' => new MoveCursorEvent(1, 0),
+        'k' or 'w' or 'W' => new MoveCursorEvent(0, -1),
+        'j' or 's' or 'S' => new MoveCursorEvent(0, 1),
         _ => null,
     };
 

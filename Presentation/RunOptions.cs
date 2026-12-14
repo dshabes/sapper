@@ -35,7 +35,7 @@ public sealed class RunOptions
         hints and the restart/quit commands share the bottom, on separate lines;
         a win or loss replaces the hints with a bright result banner.
 
-        Keys   arrows or hjkl move, Enter/Space reveal, F flag, C open around,
+        Keys   arrows, hjkl or WASD move, Enter/Space reveal, F flag, C open around,
                R restart, Q/Esc quit
                Open around reveals the covered neighbours of a number when the
                adjacent flags match that number.
