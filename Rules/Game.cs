@@ -73,7 +73,7 @@ public sealed class Game : IBoardView
         if (Status is GameStatus.Won or GameStatus.Lost && _mines[index])
         {
             return Status == GameStatus.Lost && index == _exploded
-                ? CellState.BlownMine
+                ? CellState.ExplodedMine
                 : CellState.Mine;
         }
 

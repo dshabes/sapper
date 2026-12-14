@@ -84,7 +84,7 @@ All state glyphs are ASCII, and digits are reserved for uncovered cells:
 |---|---|---|
 | `#` | `Covered` | still unknown |
 | `!` | `Flagged` | user marked it as a suspected mine |
-| `X` | `BlownMine` | the mine that was uncovered and exploded |
+| `X` | `ExplodedMine` | the mine that was uncovered and exploded |
 | `@` | `Mine` | an intact mine, shown after the round ends |
 | `1`–`8` | `Revealed` | that many neighbouring mines |
 | blank | `Revealed` | uncovered with zero neighbouring mines |

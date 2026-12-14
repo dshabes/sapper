@@ -19,7 +19,7 @@ public sealed class GoldenTests
         board.SetAdjacentMines(2, 2, 3);
         board.SetState(5, 1, CellState.Revealed);
         board.SetState(3, 3, CellState.Mine);
-        board.SetState(5, 5, CellState.BlownMine);
+        board.SetState(5, 5, CellState.ExplodedMine);
 
         BoardMetrics metrics = BoardMetrics.Fit(BoardMetrics.Standard, 6, 6, 120, 40)!;
         IReadOnlyList<string> lines = new BoardRenderer(color: false)

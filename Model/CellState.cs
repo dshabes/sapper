@@ -19,5 +19,5 @@ public enum CellState
     Mine,
 
     /// <summary>A mine that was uncovered and exploded.</summary>
-    BlownMine,
+    ExplodedMine,
 }

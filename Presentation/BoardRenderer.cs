@@ -121,7 +121,7 @@ public sealed class BoardRenderer
     ///   *X*
     ///   .*.
     /// </summary>
-    private static readonly string[] BlownMineArt = { ".*.", "*X*", ".*." };
+    private static readonly string[] ExplodedMineArt = { ".*.", "*X*", ".*." };
 
     private readonly bool _color;
 
@@ -556,17 +556,17 @@ public sealed class BoardRenderer
                 LegendTileRow(CellState.Covered, CoveredArt, 0),
                 LegendTileRow(CellState.Flagged, flags, 0),
                 LegendTileRow(CellState.Mine, MineArt, 0),
-                LegendTileRow(CellState.BlownMine, BlownMineArt, 0)),
+                LegendTileRow(CellState.ExplodedMine, ExplodedMineArt, 0)),
             LegendRow(
                 LegendTileRow(CellState.Covered, CoveredArt, 1),
                 LegendTileRow(CellState.Flagged, flags, 1),
                 LegendTileRow(CellState.Mine, MineArt, 1),
-                LegendTileRow(CellState.BlownMine, BlownMineArt, 1)),
+                LegendTileRow(CellState.ExplodedMine, ExplodedMineArt, 1)),
             LegendRow(
                 LegendTileRow(CellState.Covered, CoveredArt, 2),
                 LegendTileRow(CellState.Flagged, flags, 2),
                 LegendTileRow(CellState.Mine, MineArt, 2),
-                LegendTileRow(CellState.BlownMine, BlownMineArt, 2)),
+                LegendTileRow(CellState.ExplodedMine, ExplodedMineArt, 2)),
             LegendRow("covered", "flagged", "mine", "exploded"),
         };
     }
@@ -773,7 +773,7 @@ public sealed class BoardRenderer
         CellState.Covered => CoveredArt,
         CellState.Flagged => FlagArt,
         CellState.Mine => MineArt,
-        CellState.BlownMine => BlownMineArt,
+        CellState.ExplodedMine => ExplodedMineArt,
         _ => null,
     };
 
@@ -853,7 +853,7 @@ public sealed class BoardRenderer
         CellState.Covered => (cellX + cellY) % 2 == 0 ? CoveredShadeEven : CoveredShadeOdd,
         CellState.Flagged => (cellX + cellY) % 2 == 0 ? FlagShadeEven : FlagShadeOdd,
         CellState.Mine => "48;5;58",       // dark olive
-        CellState.BlownMine => "41",       // bright red, like the explosion
+        CellState.ExplodedMine => "41",       // bright red, like the explosion
         _ => null,
     };
 
@@ -866,7 +866,7 @@ public sealed class BoardRenderer
         CellState.Covered => CoveredForeground,             // muted grey hash
         CellState.Flagged => FlagForeground,                // pale red hash
         CellState.Mine => "97",                            // white body on olive
-        CellState.BlownMine => "97",                      // white burst on red
+        CellState.ExplodedMine => "97",                      // white burst on red
         _ => "37",
     };
 
@@ -921,7 +921,7 @@ public sealed class BoardRenderer
         CellState.Covered => '#',
         CellState.Flagged => '!',
         CellState.Mine => '@',
-        CellState.BlownMine => 'X',
+        CellState.ExplodedMine => 'X',
         CellState.Revealed => adjacentMines <= 0 ? ' ' : (char)('0' + Math.Min(adjacentMines, 9)),
         _ => '?',
     };
@@ -962,7 +962,7 @@ public sealed class BoardRenderer
             case CellState.Mine:
                 codes.Add("93");
                 break;
-            case CellState.BlownMine:
+            case CellState.ExplodedMine:
                 codes.Add("97");
                 codes.Add("41");
                 break;

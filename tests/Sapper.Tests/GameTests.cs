@@ -16,11 +16,11 @@ public sealed class GameTests
 
         Assert.Equal(GameStatus.Won, game.Status);
         Assert.Equal(3, CountCells(game, CellState.Mine));
-        Assert.Equal(0, CountCells(game, CellState.BlownMine));
+        Assert.Equal(0, CountCells(game, CellState.ExplodedMine));
     }
 
     [Fact]
-    public void Loss_MarksOneBlownMineAndTheRestIntact()
+    public void Loss_MarksOneExplodedMineAndTheRestIntact()
     {
         var game = new Game(4, 4, 10, new Random(1));
         game.Reveal(0, 0);
@@ -32,7 +32,7 @@ public sealed class GameTests
         }
 
         Assert.Equal(GameStatus.Lost, game.Status);
-        Assert.Equal(1, CountCells(game, CellState.BlownMine));
+        Assert.Equal(1, CountCells(game, CellState.ExplodedMine));
         Assert.Equal(9, CountCells(game, CellState.Mine));
     }
 
