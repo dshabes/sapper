@@ -34,7 +34,7 @@
 @code {
     // The web game draws the console's side layout at the default 3x3 cells.
     // The panel is a fixed width so its text wraps the same way at every size.
-    private const int PanelWidth = 48;
+    private const int PanelWidth = 52;
     private static readonly BoardMetrics Metrics = new(3, 3, BoardLayout.Side);
 
     private readonly BoardRenderer _renderer = new(color: true);
@@ -92,9 +92,17 @@
         }
 
         _attached = true;
-        _terminal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/terminal.js");
-        await _terminal.InvokeVoidAsync("attach", _surface, _self);
-        await _surface.FocusAsync();
+        try
+        {
+            _terminal = await JS.InvokeAsync<IJSObjectReference>("import", "./js/terminal.js");
+            await _terminal.InvokeVoidAsync("attach", _surface, _self);
+            await _surface.FocusAsync();
+        }
+        catch (JSException)
+        {
+            _error = "Could not start the terminal.";
+            StateHasChanged();
+        }
     }
 
     [JSInvokable]

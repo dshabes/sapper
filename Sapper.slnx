@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sapper.Tests/Sapper.Tests.csproj" />
+  </Folder>
+  <Project Path="Sapper.Core/Sapper.Core.csproj" />
+  <Project Path="Sapper.csproj" />
+  <Project Path="Sapper.Web/Sapper.Web.csproj" />
+</Solution>
