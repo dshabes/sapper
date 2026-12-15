@@ -54,6 +54,89 @@ public sealed class GameTests
         }
     }
 
+    [Fact]
+    public void Reveal_OnRevealedNumberWithWrongFlagCount_DoesNothing()
+    {
+        var game = new Game(5, 5, 4, new Random(7));
+        game.Reveal(2, 2);
+        (int x, int y) = FindNumberWithCoveredNeighbour(game);
+        var before = Snapshot(game);
+
+        game.Reveal(x, y);
+
+        Assert.Equal(before, Snapshot(game));
+    }
+
+    [Fact]
+    public void Reveal_OnRevealedNumberWithMatchingFlags_OpensItsNeighbours()
+    {
+        var game = new Game(5, 5, 4, new Random(7));
+        game.Reveal(2, 2);
+        (int x, int y) = FindNumberWithCoveredNeighbour(game);
+        int needed = game.GetAdjacentMines(x, y);
+
+        foreach ((int nx, int ny) in CoveredNeighbours(game, x, y).Take(needed))
+        {
+            game.ToggleFlag(nx, ny);
+        }
+
+        game.Reveal(x, y);
+
+        Assert.True(game.Status != GameStatus.Playing || CoveredNeighbours(game, x, y).Count == 0);
+    }
+
+    private static (int X, int Y) FindNumberWithCoveredNeighbour(IBoardView board)
+    {
+        for (int y = 0; y < board.Height; y++)
+        {
+            for (int x = 0; x < board.Width; x++)
+            {
+                if (board.GetState(x, y) == CellState.Revealed
+                    && board.GetAdjacentMines(x, y) > 0
+                    && CoveredNeighbours(board, x, y).Count > 0)
+                {
+                    return (x, y);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No revealed number with a covered neighbour.");
+    }
+
+    private static List<(int X, int Y)> CoveredNeighbours(IBoardView board, int x, int y)
+    {
+        var result = new List<(int X, int Y)>();
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int nx = x + dx;
+                int ny = y + dy;
+                if ((dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < board.Width && ny < board.Height
+                    && board.GetState(nx, ny) == CellState.Covered)
+                {
+                    result.Add((nx, ny));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    private static string Snapshot(IBoardView board)
+    {
+        var cells = new System.Text.StringBuilder();
+        for (int y = 0; y < board.Height; y++)
+        {
+            for (int x = 0; x < board.Width; x++)
+            {
+                cells.Append((int)board.GetState(x, y)).Append(',');
+            }
+        }
+
+        return $"{board.Status}:{cells}";
+    }
+
     private static int CountCells(IBoardView board, CellState state)
     {
         int count = 0;

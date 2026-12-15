@@ -34,12 +34,12 @@ public sealed class RunOptions
         hints and the restart/quit commands share the bottom, on separate lines;
         a win or loss replaces the hints with a bright result banner.
 
-        Keys   arrows, hjkl or WASD move, Enter/Space reveal, F flag, C open around,
+        Keys   arrows, hjkl or WASD move, Enter/Space reveal, F flag,
                R restart, Q/Esc quit
-               Open around reveals the covered neighbours of a number when the
-               adjacent flags match that number.
-        Mouse  left click reveals, right click flags, middle click opens around,
-               moving the mouse moves the cursor
+               Enter/Space on a revealed number opens its covered neighbours
+               when the adjacent flags match that number (chording).
+        Mouse  left click reveals (or chords a revealed number), right click
+               flags, moving the mouse moves the cursor
         Cells  # covered   ! flagged   @ mine   X exploded   (blank = zero)
                Revealed number counts surrounding mines.
                At 3x3 or larger covered cells are hashes on alternating green

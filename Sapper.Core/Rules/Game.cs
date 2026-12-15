@@ -89,7 +89,11 @@ public sealed class Game : IBoardView
 
     public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
 
-    /// <summary>Uncovers a cell, placing the mines first if this is the first reveal.</summary>
+    /// <summary>
+    /// Uncovers a cell, placing the mines first if this is the first reveal. On
+    /// a revealed number whose adjacent flags match it, the covered neighbours
+    /// are opened instead (chording). A wrong flag can therefore uncover a mine.
+    /// </summary>
     public void Reveal(int x, int y)
     {
         if (Status != GameStatus.Playing)
@@ -98,8 +102,14 @@ public sealed class Game : IBoardView
         }
 
         int index = Index(x, y);
-        if (_revealed[index] || _flagged[index])
+        if (_flagged[index])
         {
+            return;
+        }
+
+        if (_revealed[index])
+        {
+            OpenAround(x, y);
             return;
         }
 
@@ -125,17 +135,12 @@ public sealed class Game : IBoardView
 
     /// <summary>
     /// Opens every covered neighbour of a revealed number when the adjacent
-    /// flags match that number. A wrong flag can therefore uncover a mine.
+    /// flags match that number.
     /// </summary>
-    public void Chord(int x, int y)
+    private void OpenAround(int x, int y)
     {
-        if (Status != GameStatus.Playing)
-        {
-            return;
-        }
-
         int index = Index(x, y);
-        if (!_revealed[index] || _adjacent[index] == 0)
+        if (_adjacent[index] == 0)
         {
             return;
         }

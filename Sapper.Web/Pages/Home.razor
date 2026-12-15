@@ -161,7 +161,6 @@
             'k' or 'w' => new MoveCursorEvent(0, -1),
             'j' or 's' => new MoveCursorEvent(0, 1),
             'f' => new FlagEvent(),
-            'c' => new ChordEvent(),
             'r' => new RestartEvent(),
             _ => null,
         },
@@ -208,9 +207,6 @@
                     case PointerAction.Flag:
                         _hooks.OnFlagToggle(cell.X, cell.Y);
                         return true;
-                    case PointerAction.Chord:
-                        _hooks.OnChord(cell.X, cell.Y);
-                        return true;
                     default:
                         return moved;
                 }
@@ -222,10 +218,6 @@
 
             case FlagEvent:
                 _hooks.OnFlagToggle(_cursorX, _cursorY);
-                return true;
-
-            case ChordEvent:
-                _hooks.OnChord(_cursorX, _cursorY);
                 return true;
 
             case RestartEvent:

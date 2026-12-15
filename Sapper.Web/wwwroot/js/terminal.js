@@ -22,13 +22,14 @@ export function attach(element, dotNet) {
     };
 
     element.addEventListener("mousedown", (event) => {
-        const action = ["Reveal", "Chord", "Flag"][event.button];
-        if (action === undefined) {
+        if (event.button === 1) {
+            event.preventDefault();
             return;
         }
 
-        if (event.button === 1) {
-            event.preventDefault();
+        const action = event.button === 0 ? "Reveal" : event.button === 2 ? "Flag" : null;
+        if (action === null) {
+            return;
         }
 
         send(event, action);

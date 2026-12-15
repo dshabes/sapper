@@ -64,13 +64,11 @@ flags. Mines must satisfy `0 <= mines < width * height`.
 | Input | Action |
 |---|---|
 | Arrow keys, `hjkl` or `WASD` | move the cursor |
-| `Enter` / `Space` | reveal the cell under the cursor |
+| `Enter` / `Space` | reveal the cell under the cursor, or chord it if it is a revealed number |
 | `F` | flag / unflag the cell under the cursor |
-| `C` | open around the revealed number under the cursor (chording) |
 | `R` | restart with the same setup |
-| Left click | reveal that cell |
+| Left click | reveal that cell, or chord it if it is a revealed number |
 | Right click | flag / unflag that cell |
-| Middle click | open around that cell |
 | Mouse move | move the cursor |
 | `Q` / `Esc` / `Ctrl+C` | quit and restore the terminal |
 
@@ -80,8 +78,9 @@ Chording is a Minesweeper technique for opening several cells at once. When a
 revealed number has exactly as many flags around it as its value, opening that
 number reveals all of its remaining covered, unflagged neighbours in one action.
 
-In Terminal Sapper, press `C` with the cursor on the number, or middle-click it.
-Nothing happens if the number of adjacent flags doesn't match.
+In Terminal Sapper, press `Enter` or `Space` with the cursor on a revealed number,
+or left-click it. Nothing happens if the number of adjacent flags doesn't match,
+so pressing reveal on a number is safe until its flags are complete.
 
 Chording trusts your flags. If one of them is wrong, the chord can reveal a mine
 and end the game, so only chord when every adjacent flag is certain.
@@ -156,7 +155,7 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                  |    # #  # #  # #
   |                * |    ###  ###  ###
   | #  #  #  #  # *X*|
-  |                * |    ↑↓←→ move   Enter reveal   F flag   C open around
+  |                * |    ↑↓←→ move   Enter reveal   F flag
   +------------------+    R restart   Q/Esc quit
 ```
 
@@ -242,10 +241,10 @@ renderer read the game directly with no copied state to keep in sync.
   flagged cells.
 - Flags are unlimited and counted. Revealing a flagged or already-revealed cell,
   and any reveal/flag after the game ends, does nothing.
-- **Opening around** (usually called chording) on a revealed number opens all
-  covered, unflagged neighbours when the adjacent flag count matches the number.
-  If a flag is wrong, opening around can uncover a mine and lose. It does nothing
-  on a covered cell, a zero-adjacent cell, or with the wrong flag count.
+- **Chording:** a reveal on a revealed number opens all covered, unflagged
+  neighbours when the adjacent flag count matches the number. If a flag is wrong,
+  chording can uncover a mine and lose. It does nothing on a zero-adjacent cell
+  or with the wrong flag count.
 - Hitting a mine loses and turns every mine face up: `X` on the one that
   exploded (with the four spikes), `@` on the rest. Revealing every non-mine
   cell wins, and a win also turns every mine face up as an intact `@`.
@@ -258,9 +257,8 @@ renderer read the game directly with no copied state to keep in sync.
 ```csharp
 public interface IBoardHooks
 {
-    void OnReveal(int x, int y) { }        // Enter/Space or left click
+    void OnReveal(int x, int y) { }        // Enter/Space or left click (chords a revealed number)
     void OnFlagToggle(int x, int y) { }    // F or right click
-    void OnChord(int x, int y) { }         // C or middle click
     void OnCursorMoved(int x, int y) { }
     void OnQuit() { }
 }

@@ -7,18 +7,13 @@ namespace Sapper.Presentation;
 /// </summary>
 public interface IBoardHooks
 {
-    /// <summary>Enter/Space, or a left click on the cell.</summary>
+    /// <summary>Enter/Space, or a left click on the cell. A revealed number chords.</summary>
     void OnReveal(int x, int y)
     {
     }
 
     /// <summary>F, or a right click on the cell.</summary>
     void OnFlagToggle(int x, int y)
-    {
-    }
-
-    /// <summary>C, or a middle click on the cell.</summary>
-    void OnChord(int x, int y)
     {
     }
 

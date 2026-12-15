@@ -413,7 +413,6 @@ public sealed class BoardRenderer
         ("↑↓←→", "move"),
         ("Enter", "reveal"),
         ("F", "flag"),
-        ("C", "open around"),
     };
 
     /// <summary>Commands that stay available after the round ends.</summary>
