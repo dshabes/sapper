@@ -155,7 +155,7 @@ colour. In plain mode the cursor marks the cell's left edge with `>` instead.
   |                  |    # #  # #  # #
   |                * |    ###  ###  ###
   | #  #  #  #  # *X*|
-  |                * |    ↑↓←→ move   Enter reveal   F flag
+  |                * |    ↑↓←→ move   Enter/Space/LMB reveal   F/RMB flag
   +------------------+    R restart   Q/Esc quit
 ```
 

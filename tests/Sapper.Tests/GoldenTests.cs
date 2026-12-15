@@ -45,7 +45,7 @@ public sealed class GoldenTests
             "  |                  |    # #  # #  # #",
             "  |                * |    ###  ###  ###",
             "  | #  #  #  #  # *X*|",
-            "  |                * |    ↑↓←→ move   Enter reveal   F flag",
+            "  |                * |    ↑↓←→ move   Enter/Space/LMB reveal   F/RMB flag",
             "  +------------------+    R restart   Q/Esc quit",
         };
 

@@ -411,8 +411,8 @@ public sealed class BoardRenderer
     private static readonly (string Key, string Action)[] ControlHints =
     {
         ("↑↓←→", "move"),
-        ("Enter", "reveal"),
-        ("F", "flag"),
+        ("Enter/Space/LMB", "reveal"),
+        ("F/RMB", "flag"),
     };
 
     /// <summary>Commands that stay available after the round ends.</summary>
