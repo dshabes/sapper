@@ -1,14 +1,10 @@
-# CLI Sapper
+# Terminal Sapper
 
-Terminal Sapper is an ASCII terminal reimplementation of an idea inspired by
-Minesweeper, played with the keyboard or mouse.
-
-Sapper is inspired by Microsoft's Minesweeper, the classic game bundled with
-Windows. The idea of clearing a hidden minefield with number clues belongs to
-that game; this project is an independent terminal re-implementation and shares
+ASCII terminal game that recreates Minesweeper (classic game bundled with
+MS Windows). This project is an independent re-implementation and shares
 no code or assets with it.
 
-The project also includes a browser version, but it is not the primary focus.
+<sub>*The project also includes a browser version, but the primary focus is the terminal. See [Browser version](#browser-version) at the end of this file.*</sub>
 
 ## Requirements
 
@@ -33,37 +29,6 @@ Options: `--width N`, `--height N`, `--mines N`, `--cell WxH`, `--compact`,
 
 Explicit `--width` / `--height` / `--mines` override the named configuration,
 so `--config expert --width 10` gives a 10x16 board with 99 mines.
-
-## Browser version
-
-`Sapper.Web` is a Blazor WebAssembly app. It runs entirely in the browser, so
-it needs no server beyond static file hosting.
-
-```bash
-cd Sapper.Web && dotnet run                  # development server
-dotnet publish Sapper.Web -c Release         # static files in bin/Release/net11.0/publish/wwwroot
-```
-
-The page draws the console's side layout at the default 3x3 tiles, with the
-same colours, legend and timer, and the same keys and mouse actions. Q and Esc
-do nothing in the browser, since a page cannot close itself.
-
-Query parameters take the same names as the console flags:
-
-| Parameter | Meaning |
-|-----------|---------|
-| `width`, `height` | board size, 1-100 |
-| `mines` | mine count |
-| `config` | preset name from `Sapper.Web/wwwroot/sapper.json` |
-| `seed` | reproducible layout for the same first click |
-
-For example, `/?config=expert&seed=7` or `/?width=16&height=16&mines=40`. Explicit
-sizes override the preset, as they do on the console. Invalid values show an
-error on the page instead of starting a board.
-
-The web build reads presets from `wwwroot/sapper.json`, which is a copy of the
-root `sapper.json`. Edit the copy to change the presets for the browser build.
-Compact and stacked layouts, `--cell`, and `--dump` are console-only.
 
 ## Configuration file
 
@@ -123,7 +88,6 @@ and end the game, so only chord when every adjacent flag is certain.
 
 Further reading:
 
-- [Chording](https://minesweeper.fandom.com/wiki/Chording) on the Minesweeper Wiki, which covers the different control schemes.
 - [Minesweeper (video game)](https://en.wikipedia.org/wiki/Minesweeper_(video_game)) on Wikipedia, which describes chording in the context of the original game.
 
 ## Cell states
@@ -367,3 +331,34 @@ Sapper.Web/                   Blazor WebAssembly front end
   quiet period (arrow keys arrive as `ESC [ x`).
 - **First-click safety** is implemented by deferring placement: `Game` starts
   with no mines and lays them out on the first reveal around the safe zone.
+
+## Browser version
+
+`Sapper.Web` is a Blazor WebAssembly app. It runs entirely in the browser, so
+it needs no server beyond static file hosting.
+
+```bash
+cd Sapper.Web && dotnet run                  # development server
+dotnet publish Sapper.Web -c Release         # static files in bin/Release/net11.0/publish/wwwroot
+```
+
+The page draws the console's side layout at the default 3x3 tiles, with the
+same colours, legend and timer, and the same keys and mouse actions. Q and Esc
+do nothing in the browser, since a page cannot close itself.
+
+Query parameters take the same names as the console flags:
+
+| Parameter | Meaning |
+|-----------|---------|
+| `width`, `height` | board size, 1-100 |
+| `mines` | mine count |
+| `config` | preset name from `Sapper.Web/wwwroot/sapper.json` |
+| `seed` | reproducible layout for the same first click |
+
+For example, `/?config=expert&seed=7` or `/?width=16&height=16&mines=40`. Explicit
+sizes override the preset, as they do on the console. Invalid values show an
+error on the page instead of starting a board.
+
+The web build reads presets from `wwwroot/sapper.json`, which is a copy of the
+root `sapper.json`. Edit the copy to change the presets for the browser build.
+Compact and stacked layouts, `--cell`, and `--dump` are console-only.
