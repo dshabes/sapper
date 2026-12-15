@@ -341,8 +341,13 @@ dotnet publish Sapper.Web -c Release         # static files in bin/Release/net11
 ```
 
 The page draws the console's side layout at the default 3x3 tiles, with the
-same colours, legend and timer, and the same keys and mouse actions. Q and Esc
-do nothing in the browser, since a page cannot close itself.
+same colours, legend and timer, and the same keys and mouse actions. The browser
+has no quit command, since a page cannot close itself, so the footer omits
+Q/Esc.
+
+Touch screens have no right click, so the page has a Flag mode button. While it
+is on, a tap flags or unflags the cell instead of revealing it. The F key works
+in either mode.
 
 Query parameters take the same names as the console flags:
 

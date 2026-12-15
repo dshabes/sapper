@@ -31,6 +31,24 @@ body {
     height: 1.2em;
 }
 
+.flag-mode {
+    background: #2d2d2d;
+    border: 1px solid #555555;
+    border-radius: 4px;
+    color: #cccccc;
+    cursor: pointer;
+    font-family: system-ui, sans-serif;
+    margin-top: 0.75rem;
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+}
+
+.flag-mode[aria-pressed="true"] {
+    background: #af5f00;
+    border-color: #d75f00;
+    color: #ffffff;
+}
+
 .error {
     color: #ff6b6b;
     font-family: system-ui, sans-serif;

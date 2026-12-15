@@ -124,8 +124,13 @@ public sealed class BoardRenderer
     private static readonly string[] ExplodedMineArt = { ".*.", "*X*", ".*." };
 
     private readonly bool _color;
+    private readonly bool _showQuit;
 
-    public BoardRenderer(bool color) => _color = color;
+    public BoardRenderer(bool color, bool showQuit = true)
+    {
+        _color = color;
+        _showQuit = showQuit;
+    }
 
     /// <param name="note">
     /// Optional status suffix, used to explain an automatically reduced cell
@@ -422,6 +427,9 @@ public sealed class BoardRenderer
         ("Q/Esc", "quit"),
     };
 
+    private IReadOnlyList<(string Key, string Action)> Commands =>
+        _showQuit ? CommandHints : CommandHints[..1];
+
     private const string KeyStyle = "\x1b[1;97m";   // bold white
     private const string HintStyle = "\x1b[90m";    // grey
 
@@ -444,12 +452,12 @@ public sealed class BoardRenderer
         if (board.Status != GameStatus.Playing)
         {
             lines.Add(Banner(board.Status, width));
-            AppendHints(lines, CommandHints, width, wrap: false);
+            AppendHints(lines, Commands, width, wrap: false);
             return;
         }
 
         AppendHints(lines, ControlHints, width, wrap);
-        AppendHints(lines, CommandHints, width, wrap);
+        AppendHints(lines, Commands, width, wrap);
     }
 
     /// <summary>

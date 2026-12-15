@@ -28,6 +28,9 @@
                 </div>
             }
         </div>
+        <button type="button" class="flag-mode" aria-pressed="@_flagMode" @onclick="ToggleFlagMode">
+            Flag mode: @(_flagMode ? "on" : "off")
+        </button>
     }
 </div>
 
@@ -37,7 +40,7 @@
     private const int PanelWidth = 52;
     private static readonly BoardMetrics Metrics = new(3, 3, BoardLayout.Side);
 
-    private readonly BoardRenderer _renderer = new(color: true);
+    private readonly BoardRenderer _renderer = new(color: true, showQuit: false);
     private readonly CancellationTokenSource _lifetime = new();
 
     private Func<(IBoardView Board, IBoardHooks Hooks)>? _createBoard;
@@ -53,6 +56,9 @@
 
     private int _cursorX;
     private int _cursorY;
+
+    // Touch screens have no right click, so in flag mode a tap flags the cell.
+    private bool _flagMode;
 
     // Round clock, as in GameShell: starts on the first reveal and freezes on a
     // win or loss. -1 means "not started" or "not stopped yet".
@@ -109,10 +115,18 @@
     public void OnPointer(int column, int row, string action)
     {
         if (Enum.TryParse(action, out PointerAction pointerAction)
-            && Apply(new PointerEvent(column + 1, row + 1, pointerAction)))
+            && Apply(new PointerEvent(column + 1, row + 1, _flagMode && pointerAction == PointerAction.Reveal
+                ? PointerAction.Flag
+                : pointerAction)))
         {
             StateHasChanged();
         }
+    }
+
+    private async Task ToggleFlagMode()
+    {
+        _flagMode = !_flagMode;
+        await _surface.FocusAsync();
     }
 
     private void OnKeyDown(KeyboardEventArgs e)
