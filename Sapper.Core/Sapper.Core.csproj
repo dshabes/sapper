@@ -5,6 +5,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Sapper</RootNamespace>
+    <PackageId>Sapper.Core</PackageId>
+    <Authors>dshabes</Authors>
+    <RepositoryUrl>https://github.com/dshabes/sapper</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
 
 </Project>

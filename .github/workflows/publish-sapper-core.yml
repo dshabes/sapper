@@ -1,0 +1,30 @@
+name: Publish Sapper.Core
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Pack
+        run: dotnet pack Sapper.Core -c Release -p:PackageVersion=${GITHUB_REF_NAME#v} -o ./nupkg
+
+      - name: Push to GitHub Packages
+        run: >
+          dotnet nuget push "./nupkg/*.nupkg"
+          --source https://nuget.pkg.github.com/dshabes/index.json
+          --api-key ${{ secrets.GITHUB_TOKEN }}
+          --skip-duplicate
