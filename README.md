@@ -345,9 +345,11 @@ same colours, legend and timer, and the same keys and mouse actions. The browser
 has no quit command, since a page cannot close itself, so the footer omits
 Q/Esc.
 
-Touch screens have no right click, so the page has a Flag mode button. While it
-is on, a tap flags or unflags the cell instead of revealing it. The F key works
-in either mode.
+Touch screens have no right click, so the panel has a `[ Flag mode: off ]` line
+above the footer. It is grey when off and orange when on. Clicking it switches
+the mode on. While it is on, a tap on a
+covered cell flags or unflags it, and a tap on a revealed number still chords.
+The F key works in either mode.
 
 Query parameters take the same names as the console flags:
 

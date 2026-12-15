@@ -10,6 +10,22 @@ public sealed class RendererTests
     private const int TallRows = 60;
 
     [Fact]
+    public void FlagModeLine_AppearsOnlyWhenRequested()
+    {
+        var board = new Board(6, 6, 5);
+        BoardMetrics metrics = BoardMetrics.Fit(BoardMetrics.Standard, 6, 6, WideColumns, TallRows)!;
+        var renderer = new BoardRenderer(color: false);
+
+        IReadOnlyList<string> plain = renderer.Render(board, 0, 0, WideColumns, metrics);
+        IReadOnlyList<string> off = renderer.Render(board, 0, 0, WideColumns, metrics, flagMode: false);
+        IReadOnlyList<string> on = renderer.Render(board, 0, 0, WideColumns, metrics, flagMode: true);
+
+        Assert.DoesNotContain(plain, line => line.Contains("Flag mode:"));
+        Assert.Contains(off, line => line.Contains("[ Flag mode: OFF ]"));
+        Assert.Contains(on, line => line.Contains("[ Flag mode: ON ]"));
+    }
+
+    [Fact]
     public void PlainOutput_ContainsNoEscapeSequences()
     {
         var board = new Board(4, 4, 2);

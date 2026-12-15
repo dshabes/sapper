@@ -147,12 +147,13 @@ public sealed class BoardRenderer
         int columns,
         BoardMetrics metrics,
         string? note = null,
-        long elapsedSeconds = 0)
+        long elapsedSeconds = 0,
+        bool? flagMode = null)
     {
         IReadOnlyList<string> frame = RenderFrame(board, cursorX, cursorY, metrics);
 
         return metrics.SidePanel
-            ? RenderSide(board, cursorX, cursorY, columns, metrics, note, frame, elapsedSeconds)
+            ? RenderSide(board, cursorX, cursorY, columns, metrics, note, frame, elapsedSeconds, flagMode)
             : RenderStacked(board, cursorX, cursorY, columns, metrics, note, frame, elapsedSeconds);
     }
 
@@ -236,14 +237,15 @@ public sealed class BoardRenderer
         BoardMetrics metrics,
         string? note,
         IReadOnlyList<string> frame,
-        long elapsedSeconds)
+        long elapsedSeconds,
+        bool? flagMode)
     {
         int panelWidth = metrics.PanelWidth(columns, board.Width);
         List<string> top = SidePanelTop(
             board, cursorX, cursorY, note, metrics, panelWidth, elapsedSeconds);
 
         var bottom = new List<string>();
-        AppendFooter(bottom, board, panelWidth, wrap: true);
+        AppendFooter(bottom, board, panelWidth, wrap: true, flagMode);
 
         int bottomStart = Math.Max(top.Count, frame.Count - bottom.Count);
         int total = Math.Max(frame.Count, bottomStart + bottom.Count);
@@ -447,8 +449,15 @@ public sealed class BoardRenderer
     /// on one line and the restart/quit commands on a separate line; after a
     /// win or a loss the keys are replaced by a bright result banner.
     /// </summary>
-    private void AppendFooter(List<string> lines, IBoardView board, int width, bool wrap)
+    private void AppendFooter(List<string> lines, IBoardView board, int width, bool wrap, bool? flagMode = null)
     {
+        if (flagMode is { } flagging)
+        {
+            string label = $"  [ Flag mode: {(flagging ? "ON" : "OFF")} ]";
+            string style = flagging ? "\x1b[1;97;48;5;166m" : "\x1b[1;97;48;5;240m";
+            lines.Add(Fit(_color ? $"{style}{label}{Reset}" : label, width));
+        }
+
         if (board.Status != GameStatus.Playing)
         {
             lines.Add(Banner(board.Status, width));

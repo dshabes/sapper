@@ -28,9 +28,6 @@
                 </div>
             }
         </div>
-        <button type="button" class="flag-mode" aria-pressed="@_flagMode" @onclick="ToggleFlagMode">
-            Flag mode: @(_flagMode ? "on" : "off")
-        </button>
     }
 </div>
 
@@ -57,8 +54,12 @@
     private int _cursorX;
     private int _cursorY;
 
-    // Touch screens have no right click, so in flag mode a tap flags the cell.
+    // Touch screens have no right click, so in flag mode a tap on a covered
+    // cell flags it. Taps on revealed numbers still chord.
     private bool _flagMode;
+    private int _toggleRow = -1;
+    private int _toggleStart;
+    private int _toggleEnd;
 
     // Round clock, as in GameShell: starts on the first reveal and freezes on a
     // win or loss. -1 means "not started" or "not stopped yet".
@@ -114,19 +115,57 @@
     [JSInvokable]
     public void OnPointer(int column, int row, string action)
     {
-        if (Enum.TryParse(action, out PointerAction pointerAction)
-            && Apply(new PointerEvent(column + 1, row + 1, _flagMode && pointerAction == PointerAction.Reveal
-                ? PointerAction.Flag
-                : pointerAction)))
+        if (!Enum.TryParse(action, out PointerAction pointerAction))
+        {
+            return;
+        }
+
+        if (pointerAction == PointerAction.Reveal
+            && row == _toggleRow && column >= _toggleStart && column < _toggleEnd)
+        {
+            _flagMode = !_flagMode;
+            Refresh();
+            StateHasChanged();
+            return;
+        }
+
+        if (_flagMode && pointerAction == PointerAction.Reveal && IsCovered(column + 1, row + 1))
+        {
+            pointerAction = PointerAction.Flag;
+        }
+
+        if (Apply(new PointerEvent(column + 1, row + 1, pointerAction)))
         {
             StateHasChanged();
         }
     }
 
-    private async Task ToggleFlagMode()
+    private bool IsCovered(int column, int row)
     {
-        _flagMode = !_flagMode;
-        await _surface.FocusAsync();
+        if (_board is null || Metrics.HitTest(column, row, _board.Width, _board.Height) is not { } cell)
+        {
+            return false;
+        }
+
+        return _board.GetState(cell.X, cell.Y) != CellState.Revealed;
+    }
+
+    private void FindFlagToggle()
+    {
+        _toggleRow = -1;
+        for (int row = 0; row < _rows.Count; row++)
+        {
+            foreach (AnsiRuns.Run run in _rows[row])
+            {
+                if (run.Text.Contains("Flag mode:", StringComparison.Ordinal))
+                {
+                    _toggleRow = row;
+                    _toggleStart = run.Column;
+                    _toggleEnd = run.Column + run.Text.Length;
+                    return;
+                }
+            }
+        }
     }
 
     private void OnKeyDown(KeyboardEventArgs e)
@@ -282,9 +321,11 @@
             Metrics.PanelColumn(_board!.Width) + PanelWidth,
             Metrics,
             note: null,
-            elapsedSeconds: _secondsShown);
+            elapsedSeconds: _secondsShown,
+            flagMode: _flagMode);
 
         _rows = lines.Select(AnsiRuns.Parse).ToList();
+        FindFlagToggle();
     }
 
     private async Task TickAsync()
