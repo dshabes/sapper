@@ -1,16 +1,18 @@
 # CLI Sapper
 
-Terminal Sapper: a rules layer with deferred mine placement and flood-fill
-reveals, driven by an ASCII terminal UI with keyboard and mouse input.
+Terminal Sapper is an ASCII terminal reimplementation of an idea inspired by
+Minesweeper, played with the keyboard or mouse.
 
 Sapper is inspired by Microsoft's Minesweeper, the classic game bundled with
 Windows. The idea of clearing a hidden minefield with number clues belongs to
 that game; this project is an independent terminal re-implementation and shares
 no code or assets with it.
 
+The project also includes a browser version, but it is not the primary focus.
+
 ## Requirements
 
-- .NET 10 SDK
+- .NET 11 SDK
 - Linux or macOS terminal (`stty` is used to switch the tty into raw mode)
 
 ```bash
@@ -39,7 +41,7 @@ it needs no server beyond static file hosting.
 
 ```bash
 cd Sapper.Web && dotnet run                  # development server
-dotnet publish Sapper.Web -c Release         # static files in bin/Release/net10.0/publish/wwwroot
+dotnet publish Sapper.Web -c Release         # static files in bin/Release/net11.0/publish/wwwroot
 ```
 
 The page draws the console's side layout at the default 3x3 tiles, with the
@@ -106,6 +108,23 @@ flags. Mines must satisfy `0 <= mines < width * height`.
 | Middle click | open around that cell |
 | Mouse move | move the cursor |
 | `Q` / `Esc` / `Ctrl+C` | quit and restore the terminal |
+
+## Chording
+
+Chording is a Minesweeper technique for opening several cells at once. When a
+revealed number has exactly as many flags around it as its value, opening that
+number reveals all of its remaining covered, unflagged neighbours in one action.
+
+In Terminal Sapper, press `C` with the cursor on the number, or middle-click it.
+Nothing happens if the number of adjacent flags doesn't match.
+
+Chording trusts your flags. If one of them is wrong, the chord can reveal a mine
+and end the game, so only chord when every adjacent flag is certain.
+
+Further reading:
+
+- [Chording](https://minesweeper.fandom.com/wiki/Chording) on the Minesweeper Wiki, which covers the different control schemes.
+- [Minesweeper (video game)](https://en.wikipedia.org/wiki/Minesweeper_(video_game)) on Wikipedia, which describes chording in the context of the original game.
 
 ## Cell states
 
